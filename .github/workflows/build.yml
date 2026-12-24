@@ -296,6 +296,7 @@ jobs:
                           2 -> enterAction(State.FALL, 2.2f); 3 -> enterAction(State.LISTEN, 2.0f)
                           4 -> if (frameProvider() != null) { state = State.REACH; stateTime = 0f; stateDuration = 0.35f }
                           5 -> { vx = -vx; vy = -vy }
+                          else -> {}
                       }
                   }
                   when (state) {
@@ -327,7 +328,12 @@ jobs:
                   super.onDraw(canvas); if (width == 0 || height == 0) return
                   val cx = petX; val cy = petY; val bob = sin(bobPhase) * 6f * density
                   canvas.drawOval(RectF(cx - petR*0.7f, cy + petR*0.6f, cx + petR*0.7f, cy + petR*1.0f), Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x44000000 })
-                  var rotation = 0f; when (state) { State.FALL -> rotation = 90f * minOf(stateTime * 3f, 1f); State.LISTEN -> rotation = -10f }
+                  var rotation = 0f
+                  when (state) {
+                      State.FALL -> rotation = 90f * minOf(stateTime * 3f, 1f)
+                      State.LISTEN -> rotation = -10f
+                      else -> {}
+                  }
                   var shakeX = 0f; if (state == State.SNEEZE) shakeX = sin(stateTime * 80f) * 5f * density
                   canvas.save(); canvas.rotate(rotation, cx, cy); canvas.translate(shakeX, 0f)
                   val skin = Skins.list[skinIndex.coerceIn(0, Skins.list.size - 1)]
