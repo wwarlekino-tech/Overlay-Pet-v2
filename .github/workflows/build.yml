@@ -67,8 +67,8 @@ jobs:
                   applicationId "com.example.overlaypet"
                   minSdk 26
                   targetSdk 34
-                  versionCode 5
-                  versionName "5.0"
+                  versionCode 6
+                  versionName "5.1"
               }
               buildTypes { release { minifyEnabled false } }
               compileOptions {
@@ -183,11 +183,9 @@ jobs:
           import java.util.concurrent.CopyOnWriteArrayList
           import java.util.concurrent.atomic.AtomicReference
           import kotlin.math.abs
-          import kotlin.math.atan2
           import kotlin.math.cos
           import kotlin.math.hypot
           import kotlin.math.max
-          import kotlin.math.min
           import kotlin.math.sin
           import kotlin.random.Random
 
@@ -254,7 +252,7 @@ jobs:
               val y: Float,
               val w: Float,
               val h: Float,
-              val kind: Int // 0=icon, 1=text/letter, 2=notification/card
+              val kind: Int
           )
 
           object PetReactor {
@@ -778,7 +776,6 @@ jobs:
               var petY = 0f
                   private set
 
-              // Физика тела
               private var vx = 0f
               private var vy = 0f
               private var physVy = 0f
@@ -788,17 +785,14 @@ jobs:
 
               private var facingRight = true
 
-              // Таймеры поведения
               private var idleTimer = 0f
               private var nextRunDelay = 3.0f
               private var rareActionTimer = 18f
               private var notifyCooldown = 0f
 
-              // Моргание
               private var blinkTimer = 2.5f
               private var isBlinking = false
 
-              // Пружинная физика волос и ткани (второстепенная анимация)
               private var tailAngL = 0f
               private var tailVelL = 0f
               private var tailAngR = 0f
@@ -810,7 +804,6 @@ jobs:
               private var ribSwing = 0f
               private var ribVel = 0f
 
-              // Пыль/частицы
               private val particles = mutableListOf<Particle>()
               data class Particle(var x: Float, var y: Float, var vx: Float, var vy: Float, var life: Float, var maxLife: Float, var size: Float, var color: Int)
 
@@ -821,7 +814,6 @@ jobs:
               private var frameCount = 0
               private var accumNs = 0L
 
-              // Захват
               private var grabTargetX = 0f
               private var grabTargetY = 0f
               private var grabTargetW = 0f
@@ -942,7 +934,6 @@ jobs:
                   val oldY = petY
                   petX = x.coerceIn(petR * 1.4f, width - petR * 1.4f)
                   petY = y.coerceIn(petR * 1.9f, height - petR * 1.6f)
-                  // Инерция для физики волос и предмета при таскании
                   val dx = petX - oldX
                   val dy = petY - oldY
                   vx = vx * 0.5f + dx * 45f
@@ -952,7 +943,6 @@ jobs:
               }
 
               fun endDrag() {
-                  // Отпустили — падаем с гравитацией и инерцией
                   state = State.IDLE
                   stateTime = 0f
                   idleTimer = 0f
@@ -976,6 +966,15 @@ jobs:
                   stateDuration = duration
               }
 
+              private fun startRunBurst() {
+                  facingRight = Random.nextBoolean()
+                  val speed = (210f + Random.nextFloat() * 80f) * density
+                  vx = (if (facingRight) 1 else -1) * speed
+                  val ang = (Random.nextFloat() * 2f - 1f) * 0.40f
+                  vy = sin(ang) * speed * 0.40f
+                  enterState(State.RUN, Random.nextFloat() * 1.2f + 2.8f)
+              }
+
               private val frameCb = object : Choreographer.FrameCallback {
                   override fun doFrame(ns: Long) {
                       if (!running) return
@@ -988,7 +987,6 @@ jobs:
               private fun updateSprings(dt: Float) {
                   val accelX = vx * 0.02f
                   val accelY = physVy * 0.015f
-                  // Хвостики
                   val targetL = -accelX * 0.6f + sin(animPhase) * 3f
                   val targetR = -accelX * 0.6f - sin(animPhase) * 3f
                   tailVelL += (targetL - tailAngL) * 18f * dt
@@ -997,29 +995,23 @@ jobs:
                   tailVelR += (targetR - tailAngR) * 18f * dt
                   tailVelR *= (1f - 6f * dt)
                   tailAngR += tailVelR * dt
-                  // Ахоге
                   val targetA = -accelX * 0.9f + accelY * 0.2f
                   ahogeVel += (targetA - ahogeAng) * 26f * dt
                   ahogeVel *= (1f - 5f * dt)
                   ahogeAng += ahogeVel * dt
-                  // Юбка
                   val targetS = -vx * 0.015f
                   skirtVel += (targetS - skirtSwing) * 22f * dt
                   skirtVel *= (1f - 7f * dt)
                   skirtSwing += skirtVel * dt
-                  // Бант
                   val targetRib = -vx * 0.01f + sin(animPhase * 2f) * 2f
                   ribVel += (targetRib - ribSwing) * 20f * dt
                   ribVel *= (1f - 6f * dt)
                   ribSwing += ribVel * dt
-                  // Предмет в руках
                   val targetItem = -vx * 0.008f
                   itemTiltVel += (targetItem - itemTilt) * 18f * dt
                   itemTiltVel *= (1f - 5f * dt)
                   itemTilt += itemTiltVel * dt
-                  // Плавный возврат наклона
                   tiltAngle += (0f - tiltAngle) * 8f * dt
-                  // Squash & stretch
                   squashX += (1f - squashX) * 10f * dt
                   squashY += (1f - squashY) * 10f * dt
               }
@@ -1078,7 +1070,6 @@ jobs:
 
                   updateSprings(dt)
 
-                  // Частицы
                   val it = particles.iterator()
                   while (it.hasNext()) {
                       val p = it.next()
@@ -1089,10 +1080,9 @@ jobs:
                       p.vy += 160f * density * dt
                   }
 
-                  // Гравитация, когда персонаж не бежит и не прижат пальцем
-                  val gravityActive = state == State.IDLE || state == State.TOSS_ITEM || state == State.DROP ||
+                  val gravityActive = state == State.IDLE || state == State.TOSS_ITEM || state == State.RECOVER ||
                           state == State.YAWN || state == State.SNEEZE || state == State.FALL ||
-                          state == State.LISTEN || state == State.NOTIFY || state == State.RECOVER
+                          state == State.LISTEN || state == State.NOTIFY
                   if (gravityActive) {
                       physVy += 1400f * density * dt
                       petY += physVy * dt
@@ -1100,7 +1090,6 @@ jobs:
                       if (petY >= floorY) {
                           petY = floorY
                           if (abs(physVy) > 120f * density) {
-                              // Отскок/приземление
                               squashX = 1.18f
                               squashY = 0.82f
                               spawnDust(petX, petY + petR * 1.2f)
@@ -1174,7 +1163,6 @@ jobs:
                       }
 
                       State.INSPECT_CARRY -> {
-                          // Рассматривает предмет: покачивает, поднимает
                           if (stateTime >= stateDuration) {
                               enterState(State.RUN_WITH_ITEM, 2.4f)
                               vx = (if (facingRight) 1 else -1) * 120f * density
@@ -1193,7 +1181,6 @@ jobs:
                       }
 
                       State.TOSS_ITEM -> {
-                          // Предмет летит по дуге и растворяется
                           itemVx *= (1f - 0.8f * dt)
                           itemVy += 520f * density * dt
                           itemOffX += itemVx * dt
@@ -1219,7 +1206,6 @@ jobs:
                       }
 
                       State.FALL -> {
-                          // Крутится/падает на бок
                           if (stateTime >= stateDuration) {
                               enterState(State.RECOVER, 0.7f)
                           }
@@ -1240,7 +1226,6 @@ jobs:
               }
 
               private fun findInteractionTarget(): Boolean {
-                  // 1. Если есть реальные цели из Accessibility — берём ближайшую/интересную
                   val targets = PetReactor.targets
                   if (targets.isNotEmpty()) {
                       val candidates = targets.filter {
@@ -1255,7 +1240,6 @@ jobs:
                           return true
                       }
                   }
-                  // 2. Иначе — сами выбираем точку на экране (будет вырезан фрагмент как иконка/буква)
                   val dir = if (facingRight) 1 else -1
                   val cx = (petX + dir * petR * 2.6f).coerceIn(petR * 1.4f, width - petR * 1.4f)
                   val cy = (petY + (Random.nextFloat() * 2f - 1f) * petR * 1.8f)
@@ -1391,7 +1375,6 @@ jobs:
                   val cy = petY
                   val R = petR
 
-                  // Тень на земле (масштабируется в зависимости от высоты падения)
                   val floorY = height - R * 1.55f
                   val distFromFloor = ((floorY - cy) / (height * 0.5f)).coerceIn(0f, 1f)
                   val shadowScale = 1f - distFromFloor * 0.45f
@@ -1403,7 +1386,6 @@ jobs:
                       Paint(shadowPaint).apply { alpha = (110 * shadowScale).toInt() }
                   )
 
-                  // Трансформации состояния
                   var rotation = tiltAngle
                   var shakeX = 0f
                   var dangleRot = 0f
@@ -1434,7 +1416,6 @@ jobs:
 
                   drawAnimeGirl(canvas, R, skin, state, stateTime)
 
-                  // Пузыри эмоций
                   when (state) {
                       State.NOTIFY -> drawBubble(canvas, R * 0.95f, -R * 1.80f, "!")
                       State.LISTEN -> drawBubble(canvas, R * 0.80f, -R * 1.70f, "?")
@@ -1445,7 +1426,6 @@ jobs:
                       else -> {}
                   }
 
-                  // Кружащиеся звёздочки при падении
                   if (state == State.FALL) {
                       val starY = -R * 0.9f
                       val orbit = R * 0.55f
@@ -1457,7 +1437,6 @@ jobs:
                       }
                   }
 
-                  // Эффект свечения при захвате
                   if (state == State.GRAB_TARGET) {
                       val gx = (grabTargetX - cx) / (if (facingRight) 1f else -1f)
                       val gy = grabTargetY - cy
@@ -1471,7 +1450,6 @@ jobs:
 
                   canvas.restore()
 
-                  // Захваченный предмет (визуально, с физикой)
                   grabbed?.let { bmp ->
                       val alpha = if (state == State.TOSS_ITEM) {
                           ((1f - stateTime / stateDuration).coerceIn(0f, 1f) * 255).toInt()
@@ -1498,7 +1476,6 @@ jobs:
                       canvas.restore()
                   }
 
-                  // Частицы
                   for (p in particles) {
                       val a = (p.life / p.maxLife * 255).toInt().coerceIn(0, 255)
                       val pp = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -1529,7 +1506,6 @@ jobs:
                   val headRx = R * 0.68f
                   val headRy = R * 0.64f
 
-                  // 1. Задние хвостики с пружинной физикой
                   val tailSwing = sway + if (running) sin(runPhase * 2f) * 7f * density else 0f
                   val tailLRad = Math.toRadians((-16f + tailAngL * 14f).toDouble())
                   val tailRRad = Math.toRadians((16f + tailAngR * 14f).toDouble())
@@ -1559,7 +1535,6 @@ jobs:
                   c.drawPath(leftTail, Paint(hairMainPaint).apply { alpha = 140 })
                   c.drawPath(rightTail, Paint(hairMainPaint).apply { alpha = 140 })
 
-                  // Задняя масса волос
                   val backHair = Path().apply {
                       moveTo(-headRx * 1.05f, headCy - R * 0.1f)
                       quadTo(-R * 0.95f - runStream * 0.3f, R * 0.65f, 0f, R * 0.75f)
@@ -1570,12 +1545,10 @@ jobs:
                   }
                   c.drawPath(backHair, hairDarkPaint)
 
-                  // 2. Ноги с гольфами
                   val legSwing = if (running) sin(runPhase) * R * 0.34f else 0f
                   drawLeg(c, -R * 0.26f + legSwing, R * 0.72f, R * 1.22f, R)
                   drawLeg(c, R * 0.26f - legSwing, R * 0.72f, R * 1.22f, R)
 
-                  // 3. Плиссированная юбка с физикой
                   val skirtPath = Path().apply {
                       moveTo(-R * 0.40f, R * 0.18f)
                       lineTo(R * 0.40f, R * 0.18f)
@@ -1603,7 +1576,6 @@ jobs:
                       strokeWidth = 2.8f * density
                   })
 
-                  // 4. Торс / матроска
                   val torsoPath = Path().apply {
                       moveTo(-R * 0.36f, -R * 0.16f)
                       lineTo(R * 0.36f, -R * 0.16f)
@@ -1623,7 +1595,6 @@ jobs:
                   c.drawPath(torsoShade, dressShadePaint)
                   c.drawPath(torsoPath, outlinePaint)
 
-                  // Матросский воротник
                   val collarPath = Path().apply {
                       moveTo(-R * 0.38f, -R * 0.16f)
                       lineTo(-R * 0.18f, -R * 0.18f)
@@ -1643,13 +1614,11 @@ jobs:
                   })
                   c.drawPath(collarPath, outlinePaint)
 
-                  // Бант на груди с физикой
                   c.save()
                   c.rotate(ribSwing, 0f, R * 0.12f)
                   drawRibbonBow(c, 0f, R * 0.12f, R * 0.30f, skin.ribbon)
                   c.restore()
 
-                  // 5. Руки
                   val armSwing = if (running) sin(runPhase + Math.PI.toFloat()) * R * 0.32f else 0f
                   drawArm(c, -R * 0.42f, -R * 0.06f, -R * 0.62f, R * 0.34f + armSwing, R)
 
@@ -1678,7 +1647,6 @@ jobs:
                       }
                   }
 
-                  // 6. Шея и голова
                   c.drawRoundRect(
                       RectF(-R * 0.12f, -R * 0.28f, R * 0.12f, -R * 0.12f),
                       R * 0.06f, R * 0.06f, skinShadePaint
@@ -1702,7 +1670,6 @@ jobs:
                   c.restore()
                   c.drawPath(facePath, outlinePaint)
 
-                  // 7. Черты лица (глаза раздвинуты, моргание аккуратное)
                   val eyeY = headCy + R * 0.02f
                   val eyeX = R * 0.33f
                   val closed = isBlinking || st == State.YAWN || st == State.FALL
@@ -1725,7 +1692,6 @@ jobs:
                       drawDetailedEye(c, eyeX, eyeY, R, skin.eyeTop, skin.eyeBottom, wide)
                   }
 
-                  // Свечение глаз при уведомлении
                   if (st == State.NOTIFY) {
                       val a = (sin(t * 12f) * 0.5f + 0.5f) * 190f + 50f
                       glowPaint.style = Paint.Style.FILL
@@ -1746,7 +1712,6 @@ jobs:
                       drawStar(c, eyeX, eyeY, R * 0.11f, sparklePaint)
                   }
 
-                  // Румянец
                   c.drawOval(RectF(-R * 0.56f, eyeY + R * 0.13f, -R * 0.30f, eyeY + R * 0.26f), blushPaint)
                   c.drawOval(RectF(R * 0.30f, eyeY + R * 0.13f, R * 0.56f, eyeY + R * 0.26f), blushPaint)
                   for (i in 0..1) {
@@ -1755,7 +1720,6 @@ jobs:
                       c.drawLine(R * 0.35f + off, eyeY + R * 0.16f, R * 0.39f + off, eyeY + R * 0.23f, blushLinePaint)
                   }
 
-                  // Носик и ротик
                   c.drawCircle(0f, eyeY + R * 0.15f, R * 0.022f, blushLinePaint)
                   val mouthY = eyeY + R * 0.26f
                   when (st) {
@@ -1782,7 +1746,6 @@ jobs:
                       }
                   }
 
-                  // 8. Передние волосы
                   val bangsPath = Path().apply {
                       moveTo(-headRx * 1.02f, headCy - R * 0.05f)
                       quadTo(-headRx * 1.06f, headCy - headRy * 1.16f, 0f, headCy - headRy * 1.18f)
@@ -1814,7 +1777,6 @@ jobs:
                   c.restore()
                   c.drawPath(bangsPath, outlinePaint)
 
-                  // Боковые пряди
                   val leftLock = Path().apply {
                       moveTo(-headRx * 0.98f, headCy - R * 0.18f)
                       quadTo(-headRx * 1.16f, headCy + R * 0.25f, -headRx * 0.90f, headCy + R * 0.62f)
@@ -1832,7 +1794,6 @@ jobs:
                   c.drawPath(rightLock, hairMainPaint)
                   c.drawPath(rightLock, thinOutline)
 
-                  // Ахоге с физикой
                   val ahogePath = Path().apply {
                       moveTo(0f, headCy - headRy * 1.12f)
                       quadTo(
@@ -1848,7 +1809,6 @@ jobs:
                   })
                   c.drawPath(ahogePath, thinOutline)
 
-                  // Бантики на хвостиках с физикой
                   c.save()
                   c.rotate(tailAngL * 6f, -R * 0.96f, headCy - R * 0.28f)
                   drawRibbonBow(c, -R * 0.98f + tailSwing * 0.15f, headCy - R * 0.28f, R * 0.20f, skin.ribbon)
@@ -1963,7 +1923,6 @@ jobs:
                   val w = R * 0.19f
                   c.drawArc(RectF(cx - w, cy - w * 0.22f, cx + w, cy + w * 0.42f),
                       195f, 150f, false, lashPaint)
-                  // Маленькая ресничка
                   c.drawLine(
                       cx + (if (cx < 0) -1 else 1) * w * 0.92f, cy + w * 0.12f,
                       cx + (if (cx < 0) -1 else 1) * w * 1.18f, cy - w * 0.05f,
@@ -2226,5 +2185,5 @@ jobs:
         run: |
           gh release create "v${{ github.run_number }}" \
             app/build/outputs/apk/debug/app-debug.apk \
-            --title "Anime Pet v5 build ${{ github.run_number }}" \
-            --notes "Smaller character, fixed blinking, physics, real icon/text interaction"
+            --title "Anime Pet v5.1 build ${{ github.run_number }}" \
+            --notes "Fixed startRunBurst and State.DROP references"
