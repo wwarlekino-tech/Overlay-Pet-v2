@@ -149,7 +149,6 @@ jobs:
           import androidx.core.app.ServiceCompat
           import java.util.concurrent.atomic.AtomicReference
           import kotlin.math.abs
-          import kotlin.math.cos
           import kotlin.math.sin
           import kotlin.random.Random
 
@@ -246,7 +245,6 @@ jobs:
                       idx++
                   }
 
-                  // Декоративные лепестки сакуры
                   val rnd = Random(42)
                   repeat(26) {
                       val px = rnd.nextFloat() * w
@@ -346,7 +344,6 @@ jobs:
                       setPadding(dp(18), dp(24), dp(18), dp(28))
                   }
 
-                  // Заголовок
                   val titleCard = LinearLayout(this).apply {
                       orientation = LinearLayout.VERTICAL
                       gravity = Gravity.CENTER
@@ -374,7 +371,6 @@ jobs:
                   container.addView(titleCard)
                   container.addView(Space(this).apply { layoutParams = LinearLayout.LayoutParams(1, dp(14)) })
 
-                  // Выбор скина
                   val skinCard = LinearLayout(this).apply {
                       orientation = LinearLayout.VERTICAL
                       background = makeCardDrawable()
@@ -416,7 +412,6 @@ jobs:
                   container.addView(skinCard)
                   container.addView(Space(this).apply { layoutParams = LinearLayout.LayoutParams(1, dp(14)) })
 
-                  // Главные кнопки Старт/Стоп
                   val mainCard = LinearLayout(this).apply {
                       orientation = LinearLayout.VERTICAL
                       background = makeCardDrawable()
@@ -450,7 +445,6 @@ jobs:
                   container.addView(mainCard)
                   container.addView(Space(this).apply { layoutParams = LinearLayout.LayoutParams(1, dp(14)) })
 
-                  // Разрешения и статус
                   val permCard = LinearLayout(this).apply {
                       orientation = LinearLayout.VERTICAL
                       background = makeCardDrawable()
@@ -618,8 +612,6 @@ jobs:
               private var grabTargetX = 0f
               private var grabTargetY = 0f
               private var grabbed: Bitmap? = null
-              private var grabOriginX = 0f
-              private var grabOriginY = 0f
 
               var frameRequester: ((Bitmap) -> Unit) -> Unit = {}
               var positionListener: ((Float, Float) -> Unit)? = null
@@ -628,7 +620,6 @@ jobs:
               private val density = resources.displayMetrics.density
               val petR = 50f * density
 
-              // Кисти
               private val skinPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFE4CE.toInt() }
               private val outlinePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                   color = 0xFF3A2318.toInt()
@@ -655,7 +646,6 @@ jobs:
                   textSize = 14f * density
                   typeface = Typeface.DEFAULT_BOLD
                   textAlign = Paint.Align.CENTER
-                  setShadowLayer(2f, 1f, 1f, Color.TRANSPARENT)
               }
               private val fpsPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                   color = 0xFF00FF7F.toInt()
@@ -677,8 +667,6 @@ jobs:
                   val dm = resources.displayMetrics
                   petX = dm.widthPixels * 0.5f
                   petY = dm.heightPixels * 0.55f
-                  vx = 0f
-                  vy = 0f
                   nextRunDelay = 6f
               }
 
@@ -734,7 +722,6 @@ jobs:
                   val dt = if (lastNs == 0L) 0.016f else ((ns - lastNs) / 1_000_000_000f).coerceAtMost(0.05f)
                   lastNs = ns
 
-                  // FPS
                   frameCount++
                   accumNs += (dt * 1_000_000_000L).toLong()
                   if (accumNs >= 500_000_000L) {
@@ -746,7 +733,6 @@ jobs:
                   animPhase += dt * 4.5f
                   stateTime += dt
 
-                  // Моргание
                   blinkTimer -= dt
                   if (blinkTimer <= 0f) {
                       isBlinking = true
@@ -756,7 +742,6 @@ jobs:
                       isBlinking = false
                   }
 
-                  // Обновляем позицию ручки-окна за пальцем
                   positionListener?.invoke(petX, petY)
 
                   when (state) {
@@ -786,7 +771,6 @@ jobs:
                           petY += vy * dt
                           bounceBounds()
                           if (stateTime >= stateDuration) {
-                              // 65% шанс после пробежки пойти схватить иконку/букву
                               if (Random.nextFloat() < 0.68f) {
                                   startGrabApproach()
                               } else {
@@ -820,7 +804,6 @@ jobs:
 
                       State.CARRY -> {
                           runPhase += dt * 9f
-                          // Несёт предмет и делает небольшой шаг-прыжок
                           petX += (if (facingRight) 1 else -1) * 32f * density * dt
                           petY += sin(runPhase * 0.8f) * 18f * density * dt
                           bounceBounds()
@@ -847,7 +830,6 @@ jobs:
                       }
 
                       State.DRAGGED -> {
-                          // Покачивается на пальце
                           facingRight = true
                       }
                   }
@@ -864,13 +846,11 @@ jobs:
               }
 
               private fun startGrabApproach() {
-                  // Выбираем точку чуть впереди персонажа, где лежит иконка/буква приложения
                   val dir = if (facingRight) 1 else -1
                   val tryX = (petX + dir * petR * 2.4f).coerceIn(petR * 1.5f, width - petR * 1.5f)
                   val tryY = (petY + (Random.nextFloat() * 2f - 1f) * petR * 1.2f)
                       .coerceIn(petR * 2.2f, height - petR * 2.2f)
 
-                  // Центр захвата — в точке перед рукой (не на самом персонаже)
                   grabTargetX = (tryX + dir * petR * 1.1f).coerceIn(petR, width - petR)
                   grabTargetY = tryY
                   enterState(State.APPROACH_GRAB, 1.6f)
@@ -879,15 +859,10 @@ jobs:
               private fun performGrab() {
                   frameRequester { screenBmp ->
                       grabbed = cropAsSticker(screenBmp, grabTargetX.toInt(), grabTargetY.toInt())
-                      grabOriginX = grabTargetX
-                      grabOriginY = grabTargetY
                   }
-                  // Если через 120мс кадр не пришёл (нет projection) — создаём красивый визуальный стикер-букву
                   Handler(Looper.getMainLooper()).postDelayed({
                       if (grabbed == null) {
                           grabbed = createSyntheticSticker()
-                          grabOriginX = grabTargetX
-                          grabOriginY = grabTargetY
                       }
                   }, 120)
               }
@@ -913,7 +888,6 @@ jobs:
                   c.drawBitmap(raw, 0f, 0f, null)
                   c.restore()
 
-                  // Белая светящаяся окантовка, чтобы было видно, что это "вырванная" визуальная иконка
                   val border = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                       style = Paint.Style.STROKE
                       strokeWidth = 3f * density
@@ -980,13 +954,11 @@ jobs:
                   val cy = petY
                   val R = petR
 
-                  // Тень на земле
                   canvas.drawOval(
                       RectF(cx - R * 0.9f, cy + R * 1.15f, cx + R * 0.9f, cy + R * 1.50f),
                       shadowPaint
                   )
 
-                  // Вычисляем трансформации
                   var rotation = 0f
                   var shakeX = 0f
                   var dangleRot = 0f
@@ -1013,7 +985,6 @@ jobs:
                       canvas.scale(-1f, 1f)
                   }
 
-                  // Цвета скина
                   hairPaint.color = skin.hairMain
                   hairDarkPaint.color = skin.hairDark
                   dressPaint.color = skin.dressMain
@@ -1021,11 +992,9 @@ jobs:
                   ribbonPaint.color = skin.ribbon
                   eyeIrisPaint.color = skin.eyeColor
 
-                  val t = stateTime
                   val sway = sin(animPhase * 1.4f) * 5f * density
                   val runStream = if (state == State.RUN || state == State.APPROACH_GRAB || state == State.CARRY) R * 0.55f else 0f
 
-                  // 1. Задние хвостики и задние волосы
                   val tailSwing = sway + sin(runPhase * 2f) * 6f * density
                   canvas.drawOval(
                       RectF(-R * 1.45f - runStream, -R * 0.85f, -R * 0.55f - runStream * 0.4f, R * 0.75f),
@@ -1035,13 +1004,11 @@ jobs:
                       RectF(R * 0.55f + runStream * 0.4f, -R * 0.85f, R * 1.45f + runStream, R * 0.75f),
                       hairDarkPaint
                   )
-                  // Задняя копна волос
                   canvas.drawOval(
                       RectF(-R * 0.72f - runStream * 0.3f, -R * 1.15f, R * 0.72f + runStream * 0.3f, R * 0.55f),
                       hairDarkPaint
                   )
 
-                  // 2. Ножки
                   val legSwing = if (state == State.RUN || state == State.APPROACH_GRAB) sin(runPhase) * R * 0.35f else 0f
                   val leftLegX = -R * 0.28f + legSwing
                   val rightLegX = R * 0.28f - legSwing
@@ -1051,7 +1018,6 @@ jobs:
                   drawLeg(canvas, leftLegX, legTop, legBottom, R, skin)
                   drawLeg(canvas, rightLegX, legTop, legBottom, R, skin)
 
-                  // 3. Юбочка (матроска)
                   val skirtPath = Path().apply {
                       moveTo(-R * 0.42f, R * 0.22f)
                       lineTo(R * 0.42f, R * 0.22f)
@@ -1061,7 +1027,6 @@ jobs:
                   }
                   canvas.drawPath(skirtPath, accentPaint)
                   canvas.drawPath(skirtPath, outlinePaint)
-                  // Складки юбки
                   val pleatPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                       color = 0x55FFFFFF
                       strokeWidth = 1.6f * density
@@ -1071,12 +1036,10 @@ jobs:
                   canvas.drawLine(0f, R * 0.30f, 0f, R * 0.78f, pleatPaint)
                   canvas.drawLine(R * 0.18f, R * 0.30f, R * 0.28f, R * 0.78f, pleatPaint)
 
-                  // 4. Торс / верх платья
                   val torsoRect = RectF(-R * 0.38f, -R * 0.18f, R * 0.38f, R * 0.30f)
                   canvas.drawRoundRect(torsoRect, R * 0.14f, R * 0.14f, dressPaint)
                   canvas.drawRoundRect(torsoRect, R * 0.14f, R * 0.14f, outlinePaint)
 
-                  // Матросский воротник
                   val collarPath = Path().apply {
                       moveTo(-R * 0.36f, -R * 0.16f)
                       lineTo(0f, R * 0.08f)
@@ -1089,14 +1052,11 @@ jobs:
                   canvas.drawPath(collarPath, accentPaint)
                   canvas.drawPath(collarPath, outlinePaint)
 
-                  // Бант на груди
                   drawBow(canvas, 0f, R * 0.12f, R * 0.24f, ribbonPaint)
 
-                  // 5. Ручки
                   val armSwing = if (state == State.RUN || state == State.APPROACH_GRAB) sin(runPhase + Math.PI.toFloat()) * R * 0.3f else 0f
                   drawArm(canvas, -R * 0.45f, -R * 0.05f, -R * 0.55f, R * 0.42f + armSwing, R, skin)
 
-                  // Правая рука зависит от состояния
                   when (state) {
                       State.NOTIFY -> {
                           val wave = sin(stateTime * 16f) * 0.45f
@@ -1121,7 +1081,6 @@ jobs:
                       }
                   }
 
-                  // 6. Голова
                   val headCy = -R * 0.68f
                   val headRx = R * 0.66f
                   val headRy = R * 0.60f
@@ -1129,7 +1088,6 @@ jobs:
                   canvas.drawOval(headRect, skinPaint)
                   canvas.drawOval(headRect, outlinePaint)
 
-                  // 7. Глаза
                   val eyeY = headCy + R * 0.02f
                   val eyeOffsetX = R * 0.28f
                   val eyesClosed = isBlinking || state == State.YAWN || state == State.SNEEZE || state == State.FALL
@@ -1146,7 +1104,6 @@ jobs:
                       drawAnimeEye(canvas, eyeOffsetX, eyeY, R, skin.eyeColor, surprised)
                   }
 
-                  // Свечение глаз при уведомлении
                   if (state == State.NOTIFY) {
                       val glowInt = (sin(stateTime * 10f) * 0.5f + 0.5f) * 180f + 60f
                       glowPaint.shader = RadialGradient(
@@ -1164,11 +1121,9 @@ jobs:
                       glowPaint.shader = null
                   }
 
-                  // Румянец
                   canvas.drawOval(RectF(-R * 0.52f, eyeY + R * 0.12f, -R * 0.30f, eyeY + R * 0.25f), blushPaint)
                   canvas.drawOval(RectF(R * 0.30f, eyeY + R * 0.12f, R * 0.52f, eyeY + R * 0.25f), blushPaint)
 
-                  // Ротик
                   val mouthY = headCy + R * 0.28f
                   when (state) {
                       State.YAWN -> {
@@ -1192,22 +1147,20 @@ jobs:
                       }
                   }
 
-                  // 8. Передние волосы (чёлка)
                   val bangsPath = Path().apply {
                       moveTo(-headRx * 0.98f, headCy - R * 0.08f)
-                      quadraticTo(-headRx * 1.02f, headCy - headRy * 1.12f, 0f, headCy - headRy * 1.14f)
-                      quadraticTo(headRx * 1.02f, headCy - headRy * 1.12f, headRx * 0.98f, headCy - R * 0.08f)
+                      quadTo(-headRx * 1.02f, headCy - headRy * 1.12f, 0f, headCy - headRy * 1.14f)
+                      quadTo(headRx * 1.02f, headCy - headRy * 1.12f, headRx * 0.98f, headCy - R * 0.08f)
                       lineTo(headRx * 0.78f, headCy - R * 0.10f)
-                      quadraticTo(headRx * 0.65f, headCy - R * 0.36f, headRx * 0.42f, headCy - R * 0.22f)
-                      quadraticTo(headRx * 0.22f, headCy - R * 0.40f, 0f, headCy - R * 0.20f)
-                      quadraticTo(-headRx * 0.22f, headCy - R * 0.40f, -headRx * 0.42f, headCy - R * 0.22f)
-                      quadraticTo(-headRx * 0.65f, headCy - R * 0.36f, -headRx * 0.78f, headCy - R * 0.10f)
+                      quadTo(headRx * 0.65f, headCy - R * 0.36f, headRx * 0.42f, headCy - R * 0.22f)
+                      quadTo(headRx * 0.22f, headCy - R * 0.40f, 0f, headCy - R * 0.20f)
+                      quadTo(-headRx * 0.22f, headCy - R * 0.40f, -headRx * 0.42f, headCy - R * 0.22f)
+                      quadTo(-headRx * 0.65f, headCy - R * 0.36f, -headRx * 0.78f, headCy - R * 0.10f)
                       close()
                   }
                   canvas.drawPath(bangsPath, hairPaint)
                   canvas.drawPath(bangsPath, outlinePaint)
 
-                  // Боковые пряди
                   canvas.drawOval(
                       RectF(-headRx * 1.06f, headCy - R * 0.22f, -headRx * 0.74f, headCy + R * 0.55f),
                       hairPaint
@@ -1217,10 +1170,9 @@ jobs:
                       hairPaint
                   )
 
-                  // Ахоге (торчащая прядь на макушке)
                   val ahogePath = Path().apply {
                       moveTo(0f, headCy - headRy * 1.08f)
-                      quadraticTo(R * 0.18f, headCy - headRy * 1.55f + sin(animPhase * 3f) * 3f * density,
+                      quadTo(R * 0.18f, headCy - headRy * 1.55f + sin(animPhase * 3f) * 3f * density,
                           R * 0.35f, headCy - headRy * 1.25f)
                   }
                   val ahogePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -1232,11 +1184,9 @@ jobs:
                   canvas.drawPath(ahogePath, ahogePaint)
                   canvas.drawPath(ahogePath, outlinePaint)
 
-                  // Бантики на хвостиках
                   drawBow(canvas, -R * 0.96f + tailSwing * 0.3f, -R * 0.55f, R * 0.22f, ribbonPaint)
                   drawBow(canvas, R * 0.96f + tailSwing * 0.3f, -R * 0.55f, R * 0.22f, ribbonPaint)
 
-                  // Пузырь/эмоция над головой
                   when (state) {
                       State.NOTIFY -> drawBubble(canvas, R * 0.85f, -R * 1.55f, "!")
                       State.LISTEN -> drawBubble(canvas, R * 0.70f, -R * 1.50f, "?")
@@ -1248,17 +1198,15 @@ jobs:
 
                   canvas.restore()
 
-                  // 9. Визуально удерживаемый предмет (иконка/буква)
                   grabbed?.let { bmp ->
                       val alpha = if (state == State.DROP) {
                           ((1f - stateTime / stateDuration).coerceIn(0f, 1f) * 255).toInt()
                       } else 255
 
                       val holdX = if (state == State.REACH) {
-                          val dir = if (facingRight) 1 else -1
                           grabTargetX - bmp.width / 2f
                       } else {
-                        cx - bmp.width / 2f
+                          cx - bmp.width / 2f
                       }
                       val holdY = if (state == State.REACH) {
                           grabTargetY - bmp.height / 2f
@@ -1269,7 +1217,6 @@ jobs:
                       }
 
                       grabPaint.alpha = alpha
-                      // Лёгкое свечение-подложка под иконкой
                       if (state != State.REACH) {
                           grabFramePaint.alpha = (alpha * 0.75f).toInt()
                           canvas.drawRoundRect(
@@ -1280,7 +1227,6 @@ jobs:
                       canvas.drawBitmap(bmp, holdX, holdY, grabPaint)
                   }
 
-                  // 10. FPS в левом верхнем углу
                   canvas.drawText("FPS %.0f".format(fps), 12f * density, 22f * density, fpsPaint)
               }
 
@@ -1291,9 +1237,7 @@ jobs:
 
                   c.drawRoundRect(RectF(x - R * 0.11f, top, x + R * 0.11f, bottom), R * 0.08f, R * 0.08f, legPaint)
                   c.drawRoundRect(RectF(x - R * 0.12f, top, x + R * 0.12f, bottom), R * 0.08f, R * 0.08f, outlinePaint)
-                  // Носочек
                   c.drawRoundRect(RectF(x - R * 0.115f, bottom - R * 0.18f, x + R * 0.115f, bottom), R * 0.06f, R * 0.06f, sockPaint)
-                  // Туфелька
                   c.drawOval(RectF(x - R * 0.16f, bottom - R * 0.04f, x + R * 0.22f, bottom + R * 0.14f), shoePaint)
                   c.drawOval(RectF(x - R * 0.16f, bottom - R * 0.04f, x + R * 0.22f, bottom + R * 0.14f), outlinePaint)
               }
@@ -1344,17 +1288,12 @@ jobs:
                   val w = R * (if (wide) 0.34f else 0.27f)
                   val h = R * (if (wide) 0.44f else 0.36f)
 
-                  // Белок
                   c.drawOval(RectF(cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2), eyeWhitePaint)
-                  // Радужка
                   eyeIrisPaint.color = irisColor
                   c.drawOval(RectF(cx - w * 0.38f, cy - h * 0.38f, cx + w * 0.38f, cy + h * 0.40f), eyeIrisPaint)
-                  // Зрачок
                   c.drawOval(RectF(cx - w * 0.18f, cy - h * 0.18f, cx + w * 0.18f, cy + h * 0.20f), pupilPaint)
-                  // Блики
                   c.drawCircle(cx - w * 0.14f, cy - h * 0.20f, w * 0.16f, whitePaint)
                   c.drawCircle(cx + w * 0.15f, cy + h * 0.16f, w * 0.09f, whitePaint)
-                  // Контур глаза и ресничка
                   c.drawOval(RectF(cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2), outlinePaint)
                   c.drawArc(RectF(cx - w * 0.58f, cy - h * 0.60f, cx + w * 0.58f, cy + h * 0.15f),
                       200f, 140f, false, Paint(outlinePaint).apply { strokeWidth = 3.2f * density })
