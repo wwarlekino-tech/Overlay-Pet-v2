@@ -16,17 +16,27 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '17'
-      - uses: android-actions/setup-android@v3
-      - uses: gradle/actions/setup-gradle@v3
-        with:
-          gradle-version: '8.2'
-      - name: Install SDK
+
+      - name: Prepare SDK and Gradle
         run: |
-          yes | sdkmanager --licenses || true
-          yes | sdkmanager --install "platforms;android-34" "build-tools;34.0.0" "build-tools;33.0.1" "platform-tools" || true
+          export ANDROID_HOME=/usr/local/lib/android/sdk
+          export ANDROID_SDK_ROOT=$ANDROID_HOME
+          SDKMANAGER=$(find $ANDROID_HOME -name sdkmanager | head -n 1)
+          yes | $SDKMANAGER --licenses || true
+          $SDKMANAGER "platforms;android-34" "build-tools;34.0.0" "platform-tools"
+          wget -q https://services.gradle.org/distributions/gradle-8.2-bin.zip
+          unzip -q gradle-8.2-bin.zip -d $HOME
+          $HOME/gradle-8.2/bin/gradle --version
+
       - name: Generate project
         run: |
           mkdir -p app/src/main/java/com/example/overlaypet
+          cat > gradle.properties << 'EOF'
+          org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
+          android.useAndroidX=true
+          kotlin.code.style=official
+          android.nonTransitiveRClass=true
+          EOF
           cat > settings.gradle << 'EOF'
           pluginManagement {
               repositories { google(); mavenCentral(); gradlePluginPortal() }
@@ -385,11 +395,12 @@ jobs:
                   super.onCreate(); isRunning = true
                   wm = getSystemService(WINDOW_SERVICE) as WindowManager; createChannel(); handleSize = (55 * 2 * density).toInt()
               }
+              @Suppress("DEPRECATION")
               override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
                   val code = intent?.getIntExtra("code", 0) ?: 0
                   val data: Intent? = if (intent != null) {
                       if (Build.VERSION.SDK_INT >= 33) intent.getParcelableExtra("data", Intent::class.java)
-                      else @Suppress("DEPRECATION") intent.getParcelableExtra("data")
+                      else intent.getParcelableExtra("data")
                   } else null
                   val fgsType = when {
                       data != null && Build.VERSION.SDK_INT >= 34 -> ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE or ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION
@@ -460,11 +471,19 @@ jobs:
               }
           }
           EOF
+
       - name: Build APK
-        run: gradle assembleDebug --no-daemon
+        run: |
+          export ANDROID_HOME=/usr/local/lib/android/sdk
+          export ANDROID_SDK_ROOT=$ANDROID_HOME
+          export PATH=$HOME/gradle-8.2/bin:$PATH
+          gradle assembleDebug --no-daemon
+
       - name: Release APK
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: v${{ github.run_number }}
-          name: Overlay Pet v${{ github.run_number }}
-          files: app/build/outputs/apk/debug/app-debug.apk
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "v${{ github.run_number }}" \
+            app/build/outputs/apk/debug/app-debug.apk \
+            --title "Overlay Pet v${{ github.run_number }}" \
+            --notes "APK ready to install"
