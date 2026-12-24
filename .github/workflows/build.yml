@@ -68,7 +68,7 @@ jobs:
                   minSdk 26
                   targetSdk 34
                   versionCode 6
-                  versionName "5.1"
+                  versionName "6.0"
               }
               buildTypes { release { minifyEnabled false } }
               compileOptions {
@@ -995,10 +995,13 @@ jobs:
                   tailVelR += (targetR - tailAngR) * 18f * dt
                   tailVelR *= (1f - 6f * dt)
                   tailAngR += tailVelR * dt
-                  val targetA = -accelX * 0.9f + accelY * 0.2f
-                  ahogeVel += (targetA - ahogeAng) * 26f * dt
-                  ahogeVel *= (1f - 5f * dt)
-                  ahogeAng += ahogeVel * dt
+
+                  // Ахоге с жёстким ограничением
+                  val targetA = (-accelX * 0.8f + accelY * 0.15f).coerceIn(-0.6f, 0.6f)
+                  ahogeVel += (targetA - ahogeAng) * 30f * dt
+                  ahogeVel *= (1f - 8f * dt)
+                  ahogeAng = (ahogeAng + ahogeVel * dt).coerceIn(-0.5f, 0.5f)
+
                   val targetS = -vx * 0.015f
                   skirtVel += (targetS - skirtSwing) * 22f * dt
                   skirtVel *= (1f - 7f * dt)
@@ -1794,17 +1797,19 @@ jobs:
                   c.drawPath(rightLock, hairMainPaint)
                   c.drawPath(rightLock, thinOutline)
 
+                  // Ахоге с жёстким ограничением длины
+                  val ahogeLen = R * 0.55f
+                  val ahogeAngle = ahogeAng.coerceIn(-0.5f, 0.5f)
+                  val ahogeEndX = sin(ahogeAngle) * ahogeLen
+                  val ahogeEndY = headCy - headRy * 1.12f - cos(ahogeAngle) * ahogeLen
                   val ahogePath = Path().apply {
                       moveTo(0f, headCy - headRy * 1.12f)
-                      quadTo(
-                          R * (0.22f + ahogeAng * 0.15f), headCy - headRy * 1.62f,
-                          R * (0.40f + ahogeAng * 0.20f), headCy - headRy * 1.22f
-                      )
+                      quadTo(ahogeEndX * 0.4f, ahogeEndY - R * 0.1f, ahogeEndX, ahogeEndY)
                   }
                   c.drawPath(ahogePath, Paint(Paint.ANTI_ALIAS_FLAG).apply {
                       color = skin.hairMain
                       style = Paint.Style.STROKE
-                      strokeWidth = 5f * density
+                      strokeWidth = 4.5f * density
                       strokeCap = Paint.Cap.ROUND
                   })
                   c.drawPath(ahogePath, thinOutline)
@@ -2152,7 +2157,7 @@ jobs:
               private fun buildNotification(): Notification {
                   return NotificationCompat.Builder(this, CHANNEL_ID)
                       .setContentTitle("Аниме Тян активна 🌸")
-                      .setContentText("Физика • Захват иконок • Уведомления")
+                      .setContentText("Физика • Захват реальных иконок • Уведомления")
                       .setSmallIcon(android.R.drawable.ic_menu_compass)
                       .setOngoing(true)
                       .build()
@@ -2185,5 +2190,5 @@ jobs:
         run: |
           gh release create "v${{ github.run_number }}" \
             app/build/outputs/apk/debug/app-debug.apk \
-            --title "Anime Pet v5.1 build ${{ github.run_number }}" \
-            --notes "Fixed startRunBurst and State.DROP references"
+            --title "Anime Pet v6 build ${{ github.run_number }}" \
+            --notes "Fixed hair, real icon interaction, improved visuals and physics"
