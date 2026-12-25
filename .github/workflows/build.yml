@@ -67,8 +67,8 @@ jobs:
                   applicationId "com.example.overlaypet"
                   minSdk 26
                   targetSdk 34
-                  versionCode 10
-                  versionName "9.1"
+                  versionCode 11
+                  versionName "9.2"
               }
               buildTypes { release { minifyEnabled false } }
               compileOptions {
@@ -359,7 +359,6 @@ jobs:
                               val key = ((cx / (28f * d)).toLong() shl 32) xor (cy / (28f * d)).toLong()
                               if (!seen.add(key)) continue
 
-                              val cls = node.className?.toString() ?: ""
                               val clickable = node.isClickable || (node.parent?.isClickable == true)
                               val text = (node.text?.toString() ?: node.contentDescription?.toString())
                                   ?.trim()?.takeIf { it.isNotEmpty() }
@@ -516,7 +515,7 @@ jobs:
                   p.shader = null
                   c.drawPath(backHair, outline)
 
-                  // 2. Хвостики + бантики
+                  // 2. Хвостики + бантики (привязаны к основанию хвостов)
                   drawTail(c, R, skin, isLeft = true, angleRad = tailL + sway, outline = outline)
                   drawTail(c, R, skin, isLeft = false, angleRad = tailR - sway, outline = outline)
 
@@ -561,7 +560,7 @@ jobs:
                   c.drawPath(skirt, outline)
                   c.restore()
 
-                  // 5. Торс
+                  // 5. Торс (матроска)
                   val neckPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFD4BC.toInt() }
                   c.drawRoundRect(RectF(-0.11f * R, -0.18f * R, 0.11f * R, 0.02f * R), 0.05f * R, 0.05f * R, neckPaint)
                   c.drawRoundRect(RectF(-0.11f * R, -0.18f * R, 0.11f * R, 0.02f * R), 0.05f * R, 0.05f * R, thinOutline)
@@ -617,15 +616,15 @@ jobs:
                   }
 
                   // 7. Голова и лицо
-                  val hy = -0.76f * R
+                  val hy = -0.78f * R
                   val hrx = 0.68f * R
                   val hry = 0.62f * R
 
                   val face = Path().apply {
                       moveTo(0f, hy - hry)
                       cubicTo(hrx * 0.92f, hy - hry, hrx, hy - hry * 0.35f, hrx, hy + hry * 0.08f)
-                      cubicTo(hrx, hy + hry * 0.78f, hrx * 0.55f, hy + hry * 1.04f, 0f, hy + hry * 1.04f)
-                      cubicTo(-hrx * 0.55f, hy + hry * 1.04f, -hrx, hy + hry * 0.78f, -hrx, hy + hry * 0.08f)
+                      cubicTo(hrx, hy + hry * 0.78f, hrx * 0.55f, hy + hry * 1.02f, 0f, hy + hry * 1.02f)
+                      cubicTo(-hrx * 0.55f, hy + hry * 1.02f, -hrx, hy + hry * 0.78f, -hrx, hy + hry * 0.08f)
                       cubicTo(-hrx, hy - hry * 0.35f, -hrx * 0.92f, hy - hry, 0f, hy - hry)
                       close()
                   }
@@ -636,25 +635,25 @@ jobs:
                   p.shader = null
                   c.drawPath(face, outline)
 
-                  // Румянец
+                  // Румянец (ниже и по бокам от глаз)
                   p.color = 0x55FF5C85
-                  c.drawOval(RectF(-0.54f * R, hy + 0.18f * R, -0.28f * R, hy + 0.32f * R), p)
-                  c.drawOval(RectF(0.28f * R, hy + 0.18f * R, 0.54f * R, hy + 0.32f * R), p)
+                  c.drawOval(RectF(-0.56f * R, hy + 0.26f * R, -0.32f * R, hy + 0.39f * R), p)
+                  c.drawOval(RectF(0.32f * R, hy + 0.26f * R, 0.56f * R, hy + 0.39f * R), p)
                   val blushLine = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                       color = 0x99FF4D7D.toInt(); style = Paint.Style.STROKE; strokeWidth = R * 0.025f; strokeCap = Paint.Cap.ROUND
                   }
                   for (i in 0..2) {
-                      val ox = i * 0.055f * R
-                      c.drawLine(-0.48f * R + ox, hy + 0.21f * R, -0.44f * R + ox, hy + 0.29f * R, blushLine)
-                      c.drawLine(0.34f * R + ox, hy + 0.21f * R, 0.38f * R + ox, hy + 0.29f * R, blushLine)
+                      val ox = i * 0.05f * R
+                      c.drawLine(-0.50f * R + ox, hy + 0.29f * R, -0.46f * R + ox, hy + 0.36f * R, blushLine)
+                      c.drawLine(0.38f * R + ox, hy + 0.29f * R, 0.42f * R + ox, hy + 0.36f * R, blushLine)
                   }
 
                   // Носик и ротик
-                  c.drawCircle(0f, hy + 0.22f * R, R * 0.018f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x88D0806C.toInt() })
-                  val mouthY = hy + 0.35f * R
+                  c.drawCircle(0f, hy + 0.24f * R, R * 0.018f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x88D0806C.toInt() })
+                  val mouthY = hy + 0.36f * R
                   when (state) {
                       4 -> {
-                          val r = RectF(-0.10f * R, mouthY - 0.05f * R, 0.10f * R, mouthY + 0.15f * R)
+                          val r = RectF(-0.10f * R, mouthY - 0.05f * R, 0.10f * R, mouthY + 0.14f * R)
                           c.drawOval(r, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFC4405E.toInt() })
                           c.drawOval(r, thinOutline)
                       }
@@ -674,9 +673,9 @@ jobs:
                       }
                   }
 
-                  // Глаза (опущены ниже чёлки, чтобы полностью быть видны)
-                  val ey = hy + 0.12f * R
-                  val ex = 0.29f * R
+                  // Глаза
+                  val ey = hy + 0.08f * R
+                  val ex = 0.28f * R
                   val closed = isBlinking || state == 4 || state == 6
                   val happy = state == 3 || state == 2
                   val wide = state == 5 || state == 7 || state == 3
@@ -706,40 +705,32 @@ jobs:
                       drawStar(c, ex, ey, 0.09f * R, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFF59D.toInt() })
                   }
 
-                  // Бровки
-                  val brow = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                      color = 0xAA4A2626.toInt(); style = Paint.Style.STROKE; strokeWidth = R * 0.028f; strokeCap = Paint.Cap.ROUND
-                  }
-                  c.drawArc(RectF(-ex - 0.10f * R, ey - 0.22f * R, -ex + 0.10f * R, ey - 0.12f * R), 205f, 125f, false, brow)
-                  c.drawArc(RectF(ex - 0.10f * R, ey - 0.22f * R, ex + 0.10f * R, ey - 0.12f * R), 210f, 125f, false, brow)
-
-                  // 8. Чёлка (поднята выше глаз)
+                  // 8. Чёлка (поднята, не закрывает глаза)
                   val bangs = Path().apply {
-                      moveTo(-0.70f * R, -0.78f * R)
-                      cubicTo(-0.74f * R, -1.24f * R, -0.38f * R, -1.44f * R, 0f, -1.44f * R)
-                      cubicTo(0.38f * R, -1.44f * R, 0.74f * R, -1.24f * R, 0.70f * R, -0.78f * R)
-                      lineTo(0.56f * R, -0.82f * R)
-                      quadTo(0.50f * R, -0.96f * R, 0.36f * R, -0.88f * R)
-                      quadTo(0.24f * R, -1.02f * R, 0.10f * R, -0.88f * R)
-                      quadTo(0f, -1.04f * R, -0.10f * R, -0.88f * R)
-                      quadTo(-0.24f * R, -1.02f * R, -0.36f * R, -0.88f * R)
-                      quadTo(-0.50f * R, -0.96f * R, -0.56f * R, -0.82f * R)
+                      moveTo(-0.70f * R, -0.82f * R)
+                      cubicTo(-0.74f * R, -1.26f * R, -0.38f * R, -1.46f * R, 0f, -1.46f * R)
+                      cubicTo(0.38f * R, -1.46f * R, 0.74f * R, -1.26f * R, 0.70f * R, -0.82f * R)
+                      lineTo(0.56f * R, -0.86f * R)
+                      quadTo(0.50f * R, -0.98f * R, 0.36f * R, -0.91f * R)
+                      quadTo(0.24f * R, -1.04f * R, 0.10f * R, -0.91f * R)
+                      quadTo(0f, -1.06f * R, -0.10f * R, -0.91f * R)
+                      quadTo(-0.24f * R, -1.04f * R, -0.36f * R, -0.91f * R)
+                      quadTo(-0.50f * R, -0.98f * R, -0.56f * R, -0.86f * R)
                       close()
                   }
-                  p.shader = LinearGradient(0f, -1.45f * R, 0f, -0.80f * R,
+                  p.shader = LinearGradient(0f, -1.47f * R, 0f, -0.84f * R,
                       intArrayOf(skin.hairTop, skin.hairMain, skin.hairDark), null, Shader.TileMode.CLAMP)
                   c.drawPath(bangs, p)
                   p.shader = null
 
-                  // Боковые пряди
                   val lockL = Path().apply {
-                      moveTo(-0.68f * R, -0.84f * R)
+                      moveTo(-0.68f * R, -0.86f * R)
                       cubicTo(-0.78f * R, -0.42f * R, -0.72f * R, -0.05f * R, -0.52f * R, 0.14f * R)
                       quadTo(-0.58f * R, -0.22f * R, -0.54f * R, -0.60f * R)
                       close()
                   }
                   val lockR = Path().apply {
-                      moveTo(0.68f * R, -0.84f * R)
+                      moveTo(0.68f * R, -0.86f * R)
                       cubicTo(0.78f * R, -0.42f * R, 0.72f * R, -0.05f * R, 0.52f * R, 0.14f * R)
                       quadTo(0.58f * R, -0.22f * R, 0.54f * R, -0.60f * R)
                       close()
@@ -748,7 +739,6 @@ jobs:
                   c.drawPath(lockL, p)
                   c.drawPath(lockR, p)
 
-                  // Ангельское кольцо
                   c.save()
                   c.clipPath(bangs)
                   val shineP = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -758,14 +748,21 @@ jobs:
                           floatArrayOf(0f, 0.5f, 1f), Shader.TileMode.CLAMP)
                   }
                   c.drawPath(Path().apply {
-                      moveTo(-0.44f * R, -1.14f * R)
-                      quadTo(0f, -1.28f * R, 0.44f * R, -1.14f * R)
+                      moveTo(-0.44f * R, -1.16f * R)
+                      quadTo(0f, -1.30f * R, 0.44f * R, -1.16f * R)
                   }, shineP)
                   c.restore()
 
                   c.drawPath(bangs, outline)
                   c.drawPath(lockL, thinOutline)
                   c.drawPath(lockR, thinOutline)
+
+                  // Бровки поверх чёлки (аниме-стиль)
+                  val brow = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                      color = 0xCC4A2626.toInt(); style = Paint.Style.STROKE; strokeWidth = R * 0.028f; strokeCap = Paint.Cap.ROUND
+                  }
+                  c.drawArc(RectF(-ex - 0.10f * R, ey - 0.25f * R, -ex + 0.10f * R, ey - 0.15f * R), 205f, 125f, false, brow)
+                  c.drawArc(RectF(ex - 0.10f * R, ey - 0.25f * R, ex + 0.10f * R, ey - 0.15f * R), 210f, 125f, false, brow)
 
                   // 9. Короткая ахоге
                   val ahogeLen = 0.34f * R
@@ -870,8 +867,8 @@ jobs:
               }
 
               private fun drawEye(c: Canvas, cx: Float, cy: Float, R: Float, side: Int, skin: AnimeSkin, wide: Boolean, outline: Paint) {
-                  val w = (if (wide) 0.27f else 0.24f) * R
-                  val h = (if (wide) 0.34f else 0.30f) * R
+                  val w = (if (wide) 0.29f else 0.26f) * R
+                  val h = (if (wide) 0.36f else 0.32f) * R
                   val rect = RectF(cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2)
                   val p = Paint(Paint.ANTI_ALIAS_FLAG)
 
@@ -884,8 +881,8 @@ jobs:
                   c.drawRect(cx - w, cy - h, cx + w, cy, p)
                   c.restore()
 
-                  val irx = (if (wide) 0.10f else 0.11f) * R
-                  val iry = (if (wide) 0.13f else 0.15f) * R
+                  val irx = (if (wide) 0.105f else 0.12f) * R
+                  val iry = (if (wide) 0.135f else 0.16f) * R
                   val irisRect = RectF(cx - irx, cy - iry, cx + irx, cy + iry)
                   p.shader = LinearGradient(0f, irisRect.top, 0f, irisRect.bottom,
                       intArrayOf(skin.eyeTop, skin.eyeBottom, skin.eyeGlow),
@@ -900,7 +897,7 @@ jobs:
                           color = 0xEEFFFFFF.toInt(); style = Paint.Style.STROKE; strokeWidth = R * 0.032f; strokeCap = Paint.Cap.ROUND
                       })
                   p.color = 0xFF160A14.toInt()
-                  val pr = (if (wide) 0.042f else 0.06f) * R
+                  val pr = (if (wide) 0.045f else 0.065f) * R
                   c.drawOval(RectF(cx - pr * 0.78f, cy - pr, cx + pr * 0.78f, cy + pr * 1.1f), p)
                   p.color = Color.WHITE
                   c.drawCircle(cx - irx * 0.36f, cy - iry * 0.36f, irx * 0.42f, p)
@@ -1972,7 +1969,7 @@ jobs:
                   val skin = Skins.list[skinIndex.coerceIn(0, Skins.list.size - 1)]
                   val bg = Paint(Paint.ANTI_ALIAS_FLAG)
                   bg.shader = LinearGradient(inset, inset, sizeW - inset, sizeH - inset,
-                      intArrayOf(0xFF2E1F4A, skin.skirtDark), null, Shader.TileMode.CLAMP)
+                      intArrayOf(0xFF2E1F4A.toInt(), skin.skirtDark), null, Shader.TileMode.CLAMP)
                   c.drawRoundRect(rect, rr, rr, bg)
                   bg.shader = null
 
@@ -2297,5 +2294,5 @@ jobs:
         run: |
           gh release create "v${{ github.run_number }}" \
             app/build/outputs/apk/debug/app-debug.apk \
-            --title "Anime Pet v9.1 build ${{ github.run_number }}" \
-            --notes "Fixed hex color Int types, exhaustive when, raised bangs so face/eyes visible"
+            --title "Anime Pet v9.2 build ${{ github.run_number }}" \
+            --notes "Fixed 0xFF2E1F4A.toInt() compile error, refined face/eyes/bangs, real app icons only, premium dark-sakura UI"
