@@ -67,8 +67,8 @@ jobs:
                   applicationId "com.example.overlaypet"
                   minSdk 26
                   targetSdk 34
-                  versionCode 6
-                  versionName "6.0"
+                  versionCode 7
+                  versionName "7.0"
               }
               buildTypes { release { minifyEnabled false } }
               compileOptions {
@@ -88,7 +88,6 @@ jobs:
               <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
               <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
               <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE"/>
-              <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION"/>
               <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
               <application
                   android:label="Аниме Тян Оверлей"
@@ -103,7 +102,7 @@ jobs:
                   <service
                       android:name=".OverlayService"
                       android:exported="false"
-                      android:foregroundServiceType="specialUse|mediaProjection">
+                      android:foregroundServiceType="specialUse">
                       <property
                           android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                           android:value="floating_pet_overlay"/>
@@ -146,7 +145,7 @@ jobs:
           cat > app/src/main/res/values/strings.xml << 'EOF'
           <resources>
               <string name="app_name">Аниме Тян Оверлей</string>
-              <string name="acc_desc">Позволяет персонажу видеть координаты иконок и букв на экране для визуального взаимодействия</string>
+              <string name="acc_desc">Позволяет персонажу видеть реальные иконки приложений и буквы на экране</string>
           </resources>
           EOF
           cat > app/src/main/java/com/example/overlaypet/PetApp.kt << 'EOF'
@@ -158,14 +157,11 @@ jobs:
           import android.app.*
           import android.content.Context
           import android.content.Intent
+          import android.content.pm.PackageManager
           import android.content.pm.ServiceInfo
           import android.graphics.*
           import android.graphics.drawable.Drawable
           import android.graphics.drawable.GradientDrawable
-          import android.hardware.display.DisplayManager
-          import android.media.ImageReader
-          import android.media.projection.MediaProjection
-          import android.media.projection.MediaProjectionManager
           import android.net.Uri
           import android.os.*
           import android.provider.Settings
@@ -176,12 +172,10 @@ jobs:
           import android.view.accessibility.AccessibilityEvent
           import android.view.accessibility.AccessibilityNodeInfo
           import android.widget.*
-          import androidx.activity.result.contract.ActivityResultContracts
           import androidx.appcompat.app.AppCompatActivity
           import androidx.core.app.NotificationCompat
           import androidx.core.app.ServiceCompat
           import java.util.concurrent.CopyOnWriteArrayList
-          import java.util.concurrent.atomic.AtomicReference
           import kotlin.math.abs
           import kotlin.math.cos
           import kotlin.math.hypot
@@ -191,15 +185,21 @@ jobs:
 
           data class AnimeSkin(
               val name: String,
-              val hairLight: Int,
+              val hairTop: Int,
               val hairMain: Int,
               val hairDark: Int,
+              val hairDeep: Int,
               val eyeTop: Int,
               val eyeBottom: Int,
-              val dressMain: Int,
-              val dressAccent: Int,
+              val eyeGlow: Int,
+              val blouse: Int,
+              val blouseShade: Int,
+              val skirt: Int,
+              val skirtDark: Int,
               val collar: Int,
+              val collarTrim: Int,
               val ribbon: Int,
+              val ribbonDark: Int,
               val sockBand: Int,
               val shoe: Int,
               val previewColor: Int
@@ -209,39 +209,54 @@ jobs:
               val list = listOf(
                   AnimeSkin(
                       "Сакура",
-                      0xFFFFC1D6.toInt(), 0xFFFF86B0.toInt(), 0xFFC95A84.toInt(),
-                      0xFF8E1F4A.toInt(), 0xFFFF7BA8.toInt(),
-                      0xFFFFFFFF.toInt(), 0xFFFF6B9D.toInt(), 0xFFFF4D8B.toInt(), 0xFFFF2E73.toInt(),
-                      0xFFFF6B9D.toInt(), 0xFF7A3B4E.toInt(), 0xFFFF6B9D.toInt()
+                      0xFFFFD1E2.toInt(), 0xFFFF8FB8.toInt(), 0xFFD95E8C.toInt(), 0xFF9E355E.toInt(),
+                      0xFF6E1240.toInt(), 0xFFFF7EB3.toInt(), 0xFFFFD1E8.toInt(),
+                      0xFFFFFFFF.toInt(), 0xFFF3E4EC.toInt(),
+                      0xFFFF6B9D.toInt(), 0xFFD9487A.toInt(),
+                      0xFFFF5C93.toInt(), 0xFFFFFFFF.toInt(),
+                      0xFFFF2E73.toInt(), 0xFFB81555.toInt(),
+                      0xFFFF6B9D.toInt(), 0xFF6E2B3D.toInt(), 0xFFFF6B9D.toInt()
                   ),
                   AnimeSkin(
                       "Океан",
-                      0xFFB8E0FF.toInt(), 0xFF6BB5FF.toInt(), 0xFF3A72C4.toInt(),
-                      0xFF12356B.toInt(), 0xFF5CC8FF.toInt(),
-                      0xFFFFFFFF.toInt(), 0xFF3A7BD5.toInt(), 0xFF2B62B8.toInt(), 0xFF2E64C4.toInt(),
-                      0xFF3A7BD5.toInt(), 0xFF2B3F5E.toInt(), 0xFF3A7BD5.toInt()
+                      0xFFD4EEFF.toInt(), 0xFF6BB8FF.toInt(), 0xFF3B82D6.toInt(), 0xFF1E5499.toInt(),
+                      0xFF0E2F63.toInt(), 0xFF5CD2FF.toInt(), 0xFFC9F1FF.toInt(),
+                      0xFFFFFFFF.toInt(), 0xFFE3EFF8.toInt(),
+                      0xFF3A85E0.toInt(), 0xFF235EAD.toInt(),
+                      0xFF2F78D4.toInt(), 0xFFFFFFFF.toInt(),
+                      0xFF2E64C4.toInt(), 0xFF16418A.toInt(),
+                      0xFF3A85E0.toInt(), 0xFF243B59.toInt(), 0xFF3A85E0.toInt()
                   ),
                   AnimeSkin(
                       "Лес",
-                      0xFFC4F7D0.toInt(), 0xFF72D98E.toInt(), 0xFF3E9E5C.toInt(),
-                      0xFF144D2B.toInt(), 0xFF69E88E.toInt(),
-                      0xFFFFFFFF.toInt(), 0xFF43A047.toInt(), 0xFF2E7D32.toInt(), 0xFFFFB300.toInt(),
-                      0xFF43A047.toInt(), 0xFF2E4D37.toInt(), 0xFF43A047.toInt()
+                      0xFFD8FFE2.toInt(), 0xFF73DE95.toInt(), 0xFF3FA364.toInt(), 0xFF1E6E3D.toInt(),
+                      0xFF0F4D27.toInt(), 0xFF6CF09A.toInt(), 0xFFD4FFE0.toInt(),
+                      0xFFFFFFFF.toInt(), 0xFFE6F5E9.toInt(),
+                      0xFF45A855.toInt(), 0xFF2C7A3A.toInt(),
+                      0xFF3D9E4E.toInt(), 0xFFFFFFFF.toInt(),
+                      0xFFFFB300.toInt(), 0xFFC98400.toInt(),
+                      0xFF45A855.toInt(), 0xFF284D33.toInt(), 0xFF45A855.toInt()
                   ),
                   AnimeSkin(
                       "Луна",
-                      0xFFE6DDFF.toInt(), 0xFFC1A8FF.toInt(), 0xFF8E70D9.toInt(),
-                      0xFF3B1F78.toInt(), 0xFFD5A8FF.toInt(),
-                      0xFFFFFFFF.toInt(), 0xFF7E57C2.toInt(), 0xFF5E35B1.toInt(), 0xFFFFD54F.toInt(),
-                      0xFF7E57C2.toInt(), 0xFF3E315E.toInt(), 0xFF7E57C2.toInt()
+                      0xFFF0E8FF.toInt(), 0xFFC5ABFF.toInt(), 0xFF9474E0.toInt(), 0xFF5F40A8.toInt(),
+                      0xFF351A73.toInt(), 0xFFD9AEFF.toInt(), 0xFFF3E6FF.toInt(),
+                      0xFFFFFFFF.toInt(), 0xFFECE5F7.toInt(),
+                      0xFF855CC9.toInt(), 0xFF5E3B9E.toInt(),
+                      0xFF7A52BF.toInt(), 0xFFFFFFFF.toInt(),
+                      0xFFFFD54F.toInt(), 0xFFC4A224.toInt(),
+                      0xFF855CC9.toInt(), 0xFF392D59.toInt(), 0xFF855CC9.toInt()
                   ),
                   AnimeSkin(
                       "Закат",
-                      0xFFFFDFB0.toInt(), 0xFFFFAD4D.toInt(), 0xFFD97A1E.toInt(),
-                      0xFF7A2500.toInt(), 0xFFFFB74D.toInt(),
-                      0xFFFFFFFF.toInt(), 0xFFFF7043.toInt(), 0xFFE64A19.toInt(), 0xFFE53935.toInt(),
-                      0xFFFF7043.toInt(), 0xFF5E3222.toInt(), 0xFFFF7043.toInt()
-                  )
+                      0xFFFFE8C4.toInt(), 0xFFFFB35C.toInt(), 0xFFE08024.toInt(), 0xFFA64F08.toInt(),
+                      0xFF6B2200.toInt(), 0xFFFFC470.toInt(), 0xFFFFF0D4.toInt(),
+                      0xFFFFFFFF.toInt(), 0xFFF7E7D6.toInt(),
+                      0xFFFF754A.toInt(), 0xFFD44D25.toInt(),
+                      0xFFFF6A3D.toInt(), 0xFFFFFFFF.toInt(),
+                      0xFFE53935.toInt(), 0xFFA81310.toInt(),
+                      0xFFFF754A.toInt(), 0xFF593122.toInt(), 0xFFFF754A.toInt()
+          )
               )
               const val PREFS = "pet_prefs"
               const val KEY_SKIN = "skin_index"
@@ -252,7 +267,9 @@ jobs:
               val y: Float,
               val w: Float,
               val h: Float,
-              val kind: Int
+              val kind: Int,
+              val label: String,
+              val pkg: String?
           )
 
           object PetReactor {
@@ -310,39 +327,48 @@ jobs:
               fun scanScreen() {
                   try {
                       val fresh = mutableListOf<ScreenTarget>()
+                      val seen = HashSet<Long>()
                       val roots = windows.mapNotNull { it.root }
                       val dm = resources.displayMetrics
                       val screenW = dm.widthPixels.toFloat()
                       val screenH = dm.heightPixels.toFloat()
                       val tmp = Rect()
+                      val d = density
                       for (root in roots) {
                           val nodes = mutableListOf<AccessibilityNodeInfo>()
                           collectNodes(root, nodes, 0)
                           for (node in nodes) {
+                              val pkg = node.packageName?.toString()
+                              if (pkg == packageName) continue
                               if (!node.isVisibleToUser) continue
                               node.getBoundsInScreen(tmp)
                               val w = tmp.width().toFloat()
                               val h = tmp.height().toFloat()
-                              if (w < 28f || h < 28f) continue
+                              if (w < 32f * d || h < 32f * d) continue
                               if (w > screenW * 0.92f && h > screenH * 0.85f) continue
                               val cx = tmp.exactCenterX()
                               val cy = tmp.exactCenterY()
-                              if (cy < 40f * density || cy > screenH - 60f * density) continue
+                              if (cy < 52f * d || cy > screenH - 68f * d) continue
+                              val key = ((cx / (24f * d)).toLong() shl 32) xor (cy / (24f * d)).toLong()
+                              if (!seen.add(key)) continue
+
                               val cls = node.className?.toString() ?: ""
-                              val isClickable = node.isClickable || (node.parent?.isClickable == true)
-                              val isText = cls.contains("TextView", true) || node.text?.isNotEmpty() == true
+                              val clickable = node.isClickable || (node.parent?.isClickable == true)
+                              val text = node.text?.toString()?.trim()?.takeIf { it.isNotEmpty() }
+                                  ?: node.contentDescription?.toString()?.trim()?.takeIf { it.isNotEmpty() }
+                              val isIconSize = w in (44f * d)..(165f * d) && h in (44f * d)..(165f * d)
                               val kind = when {
-                                  isClickable && w in (44f * density)..(180f * density) && h in (44f * density)..(180f * density) -> 0
-                                  isText && w > 20f * density && h > 14f * density -> 1
-                                  isClickable -> 2
+                                  clickable && isIconSize -> 0
+                                  text != null && text.length <= 24 -> 1
+                                  clickable -> 2
                                   else -> -1
                               }
                               if (kind >= 0) {
-                                  fresh.add(ScreenTarget(cx, cy, w, h, kind))
-                                  if (fresh.size >= 60) break
+                                  fresh.add(ScreenTarget(cx, cy, w, h, kind, text ?: "", pkg))
+                                  if (fresh.size >= 70) break
                               }
                           }
-                          if (fresh.size >= 60) break
+                          if (fresh.size >= 70) break
                       }
                       if (fresh.isNotEmpty()) {
                           PetReactor.targets.clear()
@@ -362,6 +388,451 @@ jobs:
               private val density get() = resources.displayMetrics.density
           }
 
+          class ChibiArt(val skin: AnimeSkin) {
+              val SIZE = 360
+              val ORIGIN = 180f
+
+              val backHair: Bitmap = layer { c -> drawBackHair(c) }
+              val tailL: Bitmap = layer { c -> drawTail(c, isLeft = true) }
+              val tailR: Bitmap = layer { c -> drawTail(c, isLeft = false) }
+              val skirt: Bitmap = layer { c -> drawSkirt(c) }
+              val torso: Bitmap = layer { c -> drawTorso(c) }
+              val headBase: Bitmap = layer { c -> drawHeadBase(c) }
+              val eyesNormal: Bitmap = layer { c -> drawEyesPair(c, EyeMode.NORMAL) }
+              val eyesBlink: Bitmap = layer { c -> drawEyesPair(c, EyeMode.BLINK) }
+              val eyesHappy: Bitmap = layer { c -> drawEyesPair(c, EyeMode.HAPPY) }
+              val eyesWide: Bitmap = layer { c -> drawEyesPair(c, EyeMode.WIDE) }
+              val bangs: Bitmap = layer { c -> drawBangs(c) }
+              val bow: Bitmap = layer { c -> drawRibbonBowArt(c, 0f, 0f, 28f, skin.ribbon, skin.ribbonDark) }
+
+              enum class EyeMode { NORMAL, BLINK, HAPPY, WIDE }
+
+              private fun layer(block: (Canvas) -> Unit): Bitmap {
+                  val bmp = Bitmap.createBitmap(SIZE, SIZE, Bitmap.Config.ARGB_8888)
+                  val c = Canvas(bmp)
+                  c.translate(ORIGIN, ORIGIN)
+                  block(c)
+                  return bmp
+              }
+
+              private fun grad(p0: PointF, p1: PointF, colors: IntArray, positions: FloatArray? = null): LinearGradient {
+                  return LinearGradient(p0.x, p0.y, p1.x, p1.y, colors, positions, Shader.TileMode.CLAMP)
+              }
+
+              private fun drawBackHair(c: Canvas) {
+                  val p = Paint(Paint.ANTI_ALIAS_FLAG)
+                  val back = Path().apply {
+                      moveTo(-68f, -80f)
+                      cubicTo(-86f, -20f, -82f, 42f, -64f, 82f)
+                      quadTo(-42f, 96f, 0f, 92f)
+                      quadTo(42f, 96f, 64f, 82f)
+                      cubicTo(82f, 42f, 86f, -20f, 68f, -80f)
+                      close()
+                  }
+                  p.shader = grad(PointF(0f, -120f), PointF(0f, 95f), intArrayOf(skin.hairMain, skin.hairDark, skin.hairDeep))
+                  c.drawPath(back, p)
+                  p.shader = null
+                  p.style = Paint.Style.STROKE
+                  p.strokeWidth = 2.6f
+                  p.color = 0xFF331D24.toInt()
+                  c.drawPath(back, p)
+                  // Глубокие тени внутри
+                  p.style = Paint.Style.FILL
+                  p.color = 0x33000000
+                  c.drawOval(RectF(-48f, -20f, 48f, 88f), p)
+              }
+
+              private fun drawTail(c: Canvas, isLeft: Boolean) {
+                  val s = if (isLeft) -1f else 1f
+                  val p = Paint(Paint.ANTI_ALIAS_FLAG)
+                  val path = Path().apply {
+                      moveTo(s * 48f, -90f)
+                      cubicTo(s * 98f, -78f, s * 104f, -10f, s * 78f, 58f)
+                      cubicTo(s * 68f, 84f, s * 54f, 92f, s * 46f, 80f)
+                      cubicTo(s * 58f, 40f, s * 62f, -18f, s * 42f, -74f)
+                      close()
+                  }
+                  p.shader = grad(PointF(s * 50f, -95f), PointF(s * 70f, 90f),
+                      intArrayOf(skin.hairTop, skin.hairMain, skin.hairDark, skin.hairDeep))
+                  c.drawPath(path, p)
+                  p.shader = null
+                  // Внутренние пряди
+                  val streak = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                      color = 0x66FFFFFF
+                      style = Paint.Style.STROKE
+                      strokeWidth = 4.5f
+                      strokeCap = Paint.Cap.ROUND
+                  }
+                  val sp = Path().apply {
+                      moveTo(s * 62f, -68f)
+                      cubicTo(s * 82f, -34f, s * 78f, 18f, s * 62f, 62f)
+                  }
+                  c.drawPath(sp, streak)
+                  p.style = Paint.Style.STROKE
+                  p.strokeWidth = 2.6f
+                  p.color = 0xFF331D24.toInt()
+                  c.drawPath(path, p)
+              }
+
+              private fun drawSkirt(c: Canvas) {
+                  val p = Paint(Paint.ANTI_ALIAS_FLAG)
+                  val skirt = Path().apply {
+                      moveTo(-38f, 16f)
+                      lineTo(38f, 16f)
+                      quadTo(62f, 42f, 78f, 78f)
+                      quadTo(0f, 92f, -78f, 78f)
+                      quadTo(-62f, 42f, -38f, 16f)
+                      close()
+                  }
+                  p.shader = grad(PointF(0f, 16f), PointF(0f, 86f), intArrayOf(skin.skirt, skin.skirtDark))
+                  c.drawPath(skirt, p)
+                  p.shader = null
+                  // Складки
+                  val sh = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                      color = 0x44000000
+                      strokeWidth = 3f
+                      style = Paint.Style.STROKE
+                  }
+                  val li = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                      color = 0x55FFFFFF
+                      strokeWidth = 2.4f
+                      style = Paint.Style.STROKE
+                  }
+                  for (i in -2..2) {
+                      val xt = i * 15f
+                      val xb = i * 29f
+                      c.drawLine(xt, 24f, xb, 82f, if (i % 2 == 0) sh else li)
+                  }
+                  // Белая полоса по подолу
+                  val hem = Path().apply {
+                      moveTo(-74f, 73f)
+                      quadTo(0f, 86f, 74f, 73f)
+                  }
+                  c.drawPath(hem, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                      color = Color.WHITE
+                      style = Paint.Style.STROKE
+                      strokeWidth = 4.2f
+                      strokeCap = Paint.Cap.ROUND
+                  })
+                  c.drawPath(skirt, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                      color = 0xFF331D24.toInt()
+                      style = Paint.Style.STROKE
+                      strokeWidth = 2.6f
+                  })
+              }
+
+              private fun drawTorso(c: Canvas) {
+                  val p = Paint(Paint.ANTI_ALIAS_FLAG)
+                  // Шея
+                  p.color = 0xFFFAD9C4.toInt()
+                  c.drawRoundRect(RectF(-11f, -32f, 11f, -14f), 5f, 5f, p)
+
+                  // Матроска
+                  val body = Path().apply {
+                      moveTo(-36f, -16f)
+                      lineTo(36f, -16f)
+                      quadTo(42f, 4f, 38f, 22f)
+                      lineTo(-38f, 22f)
+                      quadTo(-42f, 4f, -36f, -16f)
+                      close()
+                  }
+                  p.shader = grad(PointF(-38f, 0f), PointF(38f, 0f), intArrayOf(skin.blouse, skin.blouseShade))
+                  c.drawPath(body, p)
+                  p.shader = null
+                  c.drawPath(body, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                      color = 0xFF331D24.toInt()
+                      style = Paint.Style.STROKE
+                      strokeWidth = 2.4f
+                  })
+
+                  // Воротник
+                  val collar = Path().apply {
+                      moveTo(-38f, -16f)
+                      lineTo(-18f, -18f)
+                      lineTo(0f, 6f)
+                      lineTo(18f, -18f)
+                      lineTo(38f, -16f)
+                      lineTo(32f, -26f)
+                      lineTo(0f, -10f)
+                      lineTo(-32f, -26f)
+                      close()
+                  }
+                  p.color = skin.collar
+                  c.drawPath(collar, p)
+                  c.drawPath(collar, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                      color = skin.collarTrim
+                      style = Paint.Style.STROKE
+                      strokeWidth = 2.2f
+                  })
+                  c.drawPath(collar, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                      color = 0xFF331D24.toInt()
+                      style = Paint.Style.STROKE
+                      strokeWidth = 2.0f
+                  })
+
+                  // Бант на груди
+                  drawRibbonBowArt(c, 0f, 10f, 22f, skin.ribbon, skin.ribbonDark)
+              }
+
+              private fun drawHeadBase(c: Canvas) {
+                  val headCy = -78f
+                  val face = Path().apply {
+                      moveTo(0f, headCy - 62f)
+                      cubicTo(44f, -62f, 68f, -36f, 68f, -10f)
+                      cubicTo(68f, 28f, 38f, 52f, 0f, 56f)
+                      cubicTo(-38f, 52f, -68f, 28f, -68f, -10f)
+                      cubicTo(-68f, -36f, -44f, -62f, 0f, -62f)
+                      close()
+                  }
+                  val p = Paint(Paint.ANTI_ALIAS_FLAG)
+                  p.shader = RadialGradient(0f, headCy + 8f, 78f,
+                      intArrayOf(0xFFFFF3E8.toInt(), 0xFFFFE3CE.toInt(), 0xFFFFC9AE.toInt()),
+                      floatArrayOf(0f, 0.72f, 1f), Shader.TileMode.CLAMP)
+                  c.drawPath(face, p)
+                  p.shader = null
+                  // Тень под чёлкой
+                  c.save()
+                  c.clipPath(face)
+                  p.color = 0x2E9E4A3E
+                  c.drawOval(RectF(-68f, -140f, 68f, -66f), p)
+                  c.restore()
+                  c.drawPath(face, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                      color = 0xFF3A2024.toInt()
+                      style = Paint.Style.STROKE
+                      strokeWidth = 2.4f
+                  })
+
+                  // Румянец
+                  p.color = 0x55FF6B8E
+                  c.drawOval(RectF(-54f, -62f, -26f, -46f), p)
+                  c.drawOval(RectF(26f, -62f, 54f, -46f), p)
+                  val bl = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                      color = 0x99FF5580.toInt()
+                      strokeWidth = 1.6f
+                      style = Paint.Style.STROKE
+                      strokeCap = Paint.Cap.ROUND
+                  }
+                  for (i in 0..2) {
+                      val ox = i * 5.5f
+                      c.drawLine(-47f + ox, -59f, -43.5f + ox, -51f, bl)
+                      c.drawLine(33f + ox, -59f, 36.5f + ox, -51f, bl)
+                  }
+                  // Носик
+                  c.drawCircle(0f, -58f, 1.8f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x88D98E7A.toInt() })
+              }
+
+              private fun drawEyesPair(c: Canvas, mode: EyeMode) {
+                  val eyeY = -74f
+                  val eyeX = 31f
+                  for (side in intArrayOf(-1, 1)) {
+                      val cx = side * eyeX
+                      when (mode) {
+                          EyeMode.NORMAL -> drawSingleEye(c, cx, eyeY, side, wide = false)
+                          EyeMode.WIDE -> drawSingleEye(c, cx, eyeY, side, wide = true)
+                          EyeMode.BLINK -> drawClosedLash(c, cx, eyeY, side, happy = false)
+                          EyeMode.HAPPY -> drawClosedLash(c, cx, eyeY, side, happy = true)
+                      }
+                  }
+              }
+
+              private fun drawSingleEye(c: Canvas, cx: Float, cy: Float, side: Int, wide: Boolean) {
+                  val w = if (wide) 29f else 25f
+                  val h = if (wide) 39f else 35f
+                  val rect = RectF(cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2)
+
+                  // Белок
+                  val p = Paint(Paint.ANTI_ALIAS_FLAG)
+                  p.color = Color.WHITE
+                  c.drawOval(rect, p)
+                  c.save()
+                  c.clipPath(Path().apply { addOval(rect, Path.Direction.CW) })
+                  p.shader = grad(PointF(0f, cy - h / 2), PointF(0f, cy), intArrayOf(0xFFB8C4E8.toInt(), 0x00FFFFFF), floatArrayOf(0f, 1f))
+                  c.drawRect(cx - w, cy - h, cx + w, cy, p)
+                  c.restore()
+
+                  // Радужка
+                  val irisRx = if (wide) 10.5f else 11.5f
+                  val irisRy = if (wide) 13.5f else 16.5f
+                  val irisRect = RectF(cx - irisRx, cy - irisRy, cx + irisRx, cy + irisRy)
+                  p.shader = grad(PointF(0f, irisRect.top), PointF(0f, irisRect.bottom),
+                      intArrayOf(skin.eyeTop, skin.eyeBottom, skin.eyeGlow),
+                      floatArrayOf(0f, 0.62f, 1f))
+                  c.drawOval(irisRect, p)
+                  p.shader = null
+                  // Тёмный ободок радужки
+                  c.drawOval(irisRect, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                      color = 0xAA221028.toInt()
+                      style = Paint.Style.STROKE
+                      strokeWidth = 2f
+                  })
+                  // Светящаяся дуга внизу радужки
+                  c.drawArc(RectF(cx - irisRx * 0.72f, cy - irisRy * 0.2f, cx + irisRx * 0.72f, cy + irisRy * 0.84f),
+                      25f, 130f, false, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                          color = 0xEEFFFFFF.toInt()
+                          style = Paint.Style.STROKE
+                          strokeWidth = 3.2f
+                          strokeCap = Paint.Cap.ROUND
+                      })
+                  // Зрачок
+                  p.color = 0xFF180C16.toInt()
+                  val pr = if (wide) 4.2f else 6.2f
+                  c.drawOval(RectF(cx - pr * 0.8f, cy - pr, cx + pr * 0.8f, cy + pr * 1.1f), p)
+                  // Блики
+                  p.color = Color.WHITE
+                  c.drawCircle(cx - irisRx * 0.36f, cy - irisRy * 0.36f, irisRx * 0.42f, p)
+                  c.drawCircle(cx + irisRx * 0.38f, cy + irisRy * 0.36f, irisRx * 0.20f, p)
+                  c.drawCircle(cx + irisRx * 0.26f, cy - irisRy * 0.46f, irisRx * 0.15f, p)
+
+                  // Верхнее веко / ресницы
+                  val lash = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                      color = 0xFF2A1418.toInt()
+                      style = Paint.Style.STROKE
+                      strokeWidth = 4.8f
+                      strokeCap = Paint.Cap.ROUND
+                  }
+                  val lashArc = RectF(cx - w * 0.62f, cy - h * 0.66f, cx + w * 0.62f, cy + h * 0.08f)
+                  c.drawArc(lashArc, if (side < 0) 195f else 200f, 145f, false, lash)
+                  // Крылышко ресницы
+                  c.drawLine(
+                      cx - side * w * 0.42f, cy - h * 0.26f,
+                      cx - side * w * 0.72f, cy - h * 0.44f,
+                      lash
+                  )
+                  // Тонкая нижняя линия
+                  c.drawArc(RectF(cx - w * 0.42f, cy - h * 0.10f, cx + w * 0.42f, cy + h * 0.55f),
+                      30f, 120f, false, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                          color = 0x883A2024.toInt()
+                          style = Paint.Style.STROKE
+                          strokeWidth = 1.6f
+                          strokeCap = Paint.Cap.ROUND
+                      })
+                  // Складка века
+                  c.drawArc(RectF(cx - w * 0.56f, cy - h * 0.82f, cx + w * 0.56f, cy - h * 0.12f),
+                      210f, 120f, false, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                          color = 0x663A2024.toInt()
+                          style = Paint.Style.STROKE
+                          strokeWidth = 1.3f
+                          strokeCap = Paint.Cap.ROUND
+                      })
+              }
+
+              private fun drawClosedLash(c: Canvas, cx: Float, cy: Float, side: Int, happy: Boolean) {
+                  val lash = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                      color = 0xFF2A1418.toInt()
+                      style = Paint.Style.STROKE
+                      strokeWidth = 4.2f
+                      strokeCap = Paint.Cap.ROUND
+                  }
+                  if (happy) {
+                      val path = Path().apply {
+                          moveTo(cx - 12f, cy + 2f)
+                          quadTo(cx, cy - 14f, cx + 12f, cy + 2f)
+                      }
+                      c.drawPath(path, lash)
+                  } else {
+                      val path = Path().apply {
+                          moveTo(cx - 13f, cy + 1f)
+                          quadTo(cx, cy + 10f, cx + 13f, cy + 1f)
+                      }
+                      c.drawPath(path, lash)
+                      // Ресничка снаружи
+                      c.drawLine(cx - side * 12f, cy + 2f, cx - side * 17f, cy - 2f, lash)
+                  }
+              }
+
+              private fun drawBangs(c: Canvas) {
+                  val p = Paint(Paint.ANTI_ALIAS_FLAG)
+                  val bangs = Path().apply {
+                      moveTo(-70f, -72f)
+                      cubicTo(-74f, -126f, -38f, -148f, 0f, -148f)
+                      cubicTo(38f, -148f, 74f, -126f, 70f, -72f)
+                      lineTo(58f, -78f)
+                      quadTo(54f, -104f, 40f, -86f)
+                      quadTo(30f, -106f, 16f, -82f)
+                      quadTo(4f, -106f, -8f, -80f)
+                      quadTo(-22f, -104f, -34f, -84f)
+                      quadTo(-48f, -102f, -58f, -78f)
+                      close()
+                  }
+                  p.shader = grad(PointF(0f, -150f), PointF(0f, -70f),
+                      intArrayOf(skin.hairTop, skin.hairMain, skin.hairDark))
+                  c.drawPath(bangs, p)
+                  p.shader = null
+
+                  // Боковые пряди
+                  val lockL = Path().apply {
+                      moveTo(-68f, -88f)
+                      cubicTo(-78f, -48f, -72f, -10f, -54f, 12f)
+                      quadTo(-58f, -20f, -54f, -62f)
+                      close()
+                  }
+                  val lockR = Path().apply {
+                      moveTo(68f, -88f)
+                      cubicTo(78f, -48f, 72f, -10f, 54f, 12f)
+                      quadTo(58f, -20f, 54f, -62f)
+                      close()
+                  }
+                  p.color = skin.hairMain
+                  c.drawPath(lockL, p)
+                  c.drawPath(lockR, p)
+
+                  // Ангельское кольцо (блик на чёлке)
+                  c.save()
+                  c.clipPath(bangs)
+                  val shinePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                      style = Paint.Style.STROKE
+                      strokeCap = Paint.Cap.ROUND
+                      strokeWidth = 10f
+                      shader = LinearGradient(-50f, 0f, 50f, 0f,
+                          intArrayOf(0x00FFFFFF, 0xCCFFFFFF.toInt(), 0x00FFFFFF),
+                          floatArrayOf(0f, 0.5f, 1f), Shader.TileMode.CLAMP)
+                  }
+                  val shine = Path().apply {
+                      moveTo(-46f, -112f)
+                      quadTo(0f, -126f, 46f, -112f)
+                  }
+                  c.drawPath(shine, shinePaint)
+                  c.restore()
+
+                  // Контур
+                  p.style = Paint.Style.STROKE
+                  p.strokeWidth = 2.4f
+                  p.color = 0xFF331D24.toInt()
+                  c.drawPath(bangs, p)
+                  c.drawPath(lockL, p)
+                  c.drawPath(lockR, p)
+              }
+
+              private fun drawRibbonBowArt(c: Canvas, cx: Float, cy: Float, size: Float, main: Int, dark: Int) {
+                  val p = Paint(Paint.ANTI_ALIAS_FLAG)
+                  val left = Path().apply {
+                      moveTo(cx, cy)
+                      quadTo(cx - size * 1.15f, cy - size * 0.78f, cx - size, cy)
+                      quadTo(cx - size * 1.15f, cy + size * 0.78f, cx, cy)
+                      close()
+                  }
+                  val right = Path().apply {
+                      moveTo(cx, cy)
+                      quadTo(cx + size * 1.15f, cy - size * 0.78f, cx + size, cy)
+                      quadTo(cx + size * 1.15f, cy + size * 0.78f, cx, cy)
+                      close()
+                  }
+                  p.shader = grad(PointF(cx, cy - size), PointF(cx, cy + size), intArrayOf(main, dark))
+                  c.drawPath(left, p); c.drawPath(right, p)
+                  p.shader = null
+                  p.color = main
+                  c.drawCircle(cx, cy, size * 0.30f, p)
+                  p.style = Paint.Style.STROKE
+                  p.strokeWidth = 2.0f
+                  p.color = 0xFF331D24.toInt()
+                  c.drawPath(left, p); c.drawPath(right, p)
+                  c.drawCircle(cx, cy, size * 0.30f, p)
+                  p.style = Paint.Style.FILL
+                  p.color = 0x88FFFFFF.toInt()
+                  c.drawCircle(cx - size * 0.12f, cy - size * 0.12f, size * 0.09f, p)
+              }
+          }
+
           class WoodDrawable : Drawable() {
               private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
               private val grainPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -378,14 +849,14 @@ jobs:
                   val h = b.height().toFloat()
                   paint.shader = LinearGradient(
                       0f, 0f, w, h,
-                      intArrayOf(0xFF5C3A21.toInt(), 0xFF7A4E33.toInt(), 0xFF633E24.toInt()),
+                      intArrayOf(0xFF4B2E1A.toInt(), 0xFF6E442B.toInt(), 0xFF57341D.toInt()),
                       floatArrayOf(0f, 0.5f, 1f),
                       Shader.TileMode.CLAMP
                   )
                   canvas.drawRect(b, paint)
                   paint.shader = null
 
-                  val plankH = 96f * 2.2f
+                  val plankH = 190f
                   var y = 0f
                   var idx = 0
                   while (y < h) {
@@ -397,29 +868,24 @@ jobs:
                       canvas.drawLine(0f, y + 6f, w, y + 6f, grainPaint)
                       grainPaint.color = 0x22402010.toInt()
                       for (k in 0..2) {
-                          val gy = y + 22f + k * 22f
+                          val gy = y + 26f + k * 48f
                           val path = Path()
                           path.moveTo(0f, gy)
                           path.cubicTo(
-                              w * 0.3f, gy + (if (idx % 2 == 0) 12f else -12f),
-                              w * 0.7f, gy - (if (idx % 2 == 0) 10f else -14f),
+                              w * 0.3f, gy + (if (idx % 2 == 0) 14f else -14f),
+                              w * 0.7f, gy - (if (idx % 2 == 0) 12f else -16f),
                               w, gy + 4f
                           )
                           canvas.drawPath(path, grainPaint)
-                      }
-                      if (idx % 3 == 1) {
-                          val kx = w * 0.78f
-                          val ky = y + plankH * 0.5f
-                          canvas.drawOval(kx - 18f, ky - 8f, kx + 18f, ky + 8f, grainPaint)
                       }
                       y += plankH
                       idx++
                   }
                   val rnd = Random(42)
-                  repeat(26) {
+                  repeat(28) {
                       val px = rnd.nextFloat() * w
                       val py = rnd.nextFloat() * h
-                      val r = 4f + rnd.nextFloat() * 5f
+                      val r = 5f + rnd.nextFloat() * 6f
                       canvas.save()
                       canvas.rotate(rnd.nextFloat() * 360f, px, py)
                       canvas.drawOval(px - r, py - r * 0.6f, px + r, py + r * 0.6f, petalPaint)
@@ -439,20 +905,6 @@ jobs:
               private var selectedSkin = 0
               private val skinChips = mutableListOf<TextView>()
               private val skinRow: LinearLayout by lazy { LinearLayout(this) }
-
-              private val projectionLauncher = registerForActivityResult(
-                  ActivityResultContracts.StartActivityForResult()
-              ) { result ->
-                  val i = Intent(this, OverlayService::class.java).apply {
-                      action = OverlayService.ACTION_START
-                      if (result.resultCode == RESULT_OK && result.data != null) {
-                          putExtra("code", result.resultCode)
-                          putExtra("data", result.data)
-                      }
-                  }
-                  startForegroundService(i)
-                  statusText.text = "Тян запущена! Сверни приложение 🌸"
-              }
 
               private fun dp(v: Int): Int = TypedValue.applyDimension(
                   TypedValue.COMPLEX_UNIT_DIP, v.toFloat(), resources.displayMetrics
@@ -530,7 +982,7 @@ jobs:
                       gravity = Gravity.CENTER
                   })
                   titleCard.addView(TextView(this).apply {
-                      text = "Физика • Захват реальных иконок • Эмоции • Уведомления"
+                      text = "Премиум чиби • Реальные иконки приложений • Физика"
                       textSize = 11.5f
                       setTextColor(0xFFFFD7E8.toInt())
                       gravity = Gravity.CENTER
@@ -595,8 +1047,12 @@ jobs:
                           ))
                           Toast.makeText(this@MainActivity, "Разреши показ поверх окон и нажми снова", Toast.LENGTH_LONG).show()
                       } else {
-                          val mpm = getSystemService(MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
-                          projectionLauncher.launch(mpm.createScreenCaptureIntent())
+                          val i = Intent(this@MainActivity, OverlayService::class.java).apply {
+                              action = OverlayService.ACTION_START
+                          }
+                          startForegroundService(i)
+                          statusText.text = "Тян запущена! Сверни приложение 🌸"
+                          Toast.makeText(this@MainActivity, "Тян запущена! Сверни приложение", Toast.LENGTH_SHORT).show()
                       }
                   }
                   mainCard.addView(startBtn)
@@ -635,7 +1091,7 @@ jobs:
                   permCard.addView(Space(this).apply { layoutParams = LinearLayout.LayoutParams(1, dp(8)) })
                   permCard.addView(btnOverlay)
 
-                  val btnAcc = makeSmallButton("🎯 Умный захват иконок (Accessibility)", 0xFF00897B.toInt())
+                  val btnAcc = makeSmallButton("🎯 Умный захват реальных иконок", 0xFF00897B.toInt())
                   btnAcc.setOnClickListener {
                       startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
                   }
@@ -696,7 +1152,7 @@ jobs:
                   val notifs = Settings.Secure.getString(
                       contentResolver, "enabled_notification_listeners"
                   )?.contains(packageName) == true
-                  return "Поверх окон: $overlay\nУмный захват: ${if (acc) "✅" else "❌"}\nУведомления: ${if (notifs) "✅" else "❌"}"
+                  return "Поверх окон: $overlay\nЗахват иконок: ${if (acc) "✅" else "❌"}\nУведомления: ${if (notifs) "✅" else "❌"}"
               }
 
               private fun isAccessibilityEnabled(): Boolean {
@@ -786,8 +1242,8 @@ jobs:
               private var facingRight = true
 
               private var idleTimer = 0f
-              private var nextRunDelay = 3.0f
-              private var rareActionTimer = 18f
+              private var nextRunDelay = 3.5f
+              private var rareActionTimer = 22f
               private var notifyCooldown = 0f
 
               private var blinkTimer = 2.5f
@@ -801,8 +1257,6 @@ jobs:
               private var ahogeVel = 0f
               private var skirtSwing = 0f
               private var skirtVel = 0f
-              private var ribSwing = 0f
-              private var ribVel = 0f
 
               private val particles = mutableListOf<Particle>()
               data class Particle(var x: Float, var y: Float, var vx: Float, var vy: Float, var life: Float, var maxLife: Float, var size: Float, var color: Int)
@@ -816,8 +1270,8 @@ jobs:
 
               private var grabTargetX = 0f
               private var grabTargetY = 0f
-              private var grabTargetW = 0f
-              private var grabTargetH = 0f
+              private var grabTargetLabel = ""
+              private var grabTargetPkg: String? = null
               private var grabbed: Bitmap? = null
               private var grabPulse = 0f
               private var itemTilt = 0f
@@ -827,62 +1281,19 @@ jobs:
               private var itemVx = 0f
               private var itemVy = 0f
 
-              var frameRequester: ((Bitmap) -> Unit) -> Unit = {}
               var positionListener: ((Float, Float) -> Unit)? = null
               var skinIndex = 0
+                  set(value) {
+                      field = value.coerceIn(0, Skins.list.size - 1)
+                      art = ChibiArt(Skins.list[field])
+                  }
+
+              private var art: ChibiArt = ChibiArt(Skins.list[0])
 
               private val density = resources.displayMetrics.density
-              val petR = 44f * density
+              val petR = 42f * density
+              private val charScale = petR / 100f
 
-              private val skinPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFE8D6.toInt() }
-              private val skinShadePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFD0B5.toInt() }
-              private val outlinePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                  color = 0xFF3A2020.toInt()
-                  style = Paint.Style.STROKE
-                  strokeWidth = 1.7f * density
-                  strokeJoin = Paint.Join.ROUND
-                  strokeCap = Paint.Cap.ROUND
-              }
-              private val thinOutline = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                  color = 0xFF3A2020.toInt()
-                  style = Paint.Style.STROKE
-                  strokeWidth = 1.2f * density
-                  strokeJoin = Paint.Join.ROUND
-                  strokeCap = Paint.Cap.ROUND
-              }
-              private val hairLightPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-              private val hairMainPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-              private val hairDarkPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-              private val dressPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
-              private val dressShadePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFE6E9F2.toInt() }
-              private val accentPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-              private val collarPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-              private val ribbonPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-              private val sockPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
-              private val sockBandPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-              private val shoePaint = Paint(Paint.ANTI_ALIAS_FLAG)
-              private val eyeWhitePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFFFFF.toInt() }
-              private val eyeShadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x55A8B8E0 }
-              private val pupilPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF1A1114.toInt() }
-              private val lashPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                  color = 0xFF2A1818.toInt()
-                  style = Paint.Style.STROKE
-                  strokeWidth = 2.8f * density
-                  strokeCap = Paint.Cap.ROUND
-              }
-              private val browPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                  color = 0xFF4A2828.toInt()
-                  style = Paint.Style.STROKE
-                  strokeWidth = 1.5f * density
-                  strokeCap = Paint.Cap.ROUND
-              }
-              private val blushPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x55FF6B8A }
-              private val blushLinePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                  color = 0x99FF5C80.toInt()
-                  strokeWidth = 1.1f * density
-                  style = Paint.Style.STROKE
-              }
-              private val whitePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
               private val shadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x44000000 }
               private val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG)
               private val bubblePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFFDF5.toInt() }
@@ -899,12 +1310,23 @@ jobs:
                   setShadowLayer(2f, 1f, 1f, Color.BLACK)
               }
               private val grabFramePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                  color = 0xFFFFF176.toInt()
+                  color = 0xFFFFF59D.toInt()
+                  style = Paint.Style.STROKE
+                  strokeWidth = 2.0f * density
+              }
+              private val sparklePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFF59D.toInt() }
+              private val outlinePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                  color = 0xFF331D24.toInt()
                   style = Paint.Style.STROKE
                   strokeWidth = 2.2f * density
+                  strokeCap = Paint.Cap.ROUND
               }
-              private val grabPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-              private val sparklePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFF59D.toInt() }
+              private val browPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                  color = 0xAA4A2828.toInt()
+                  style = Paint.Style.STROKE
+                  strokeWidth = 2.0f * density
+                  strokeCap = Paint.Cap.ROUND
+              }
 
               private val choreographer = Choreographer.getInstance()
               private var running = true
@@ -912,12 +1334,7 @@ jobs:
               init {
                   val dm = resources.displayMetrics
                   petX = dm.widthPixels * 0.5f
-                  petY = dm.heightPixels * 0.55f
-              }
-
-              fun setSkin(idx: Int) {
-                  skinIndex = idx.coerceIn(0, Skins.list.size - 1)
-                  invalidate()
+                  petY = dm.heightPixels * 0.65f
               }
 
               fun startDrag() {
@@ -933,11 +1350,11 @@ jobs:
                   val oldX = petX
                   val oldY = petY
                   petX = x.coerceIn(petR * 1.4f, width - petR * 1.4f)
-                  petY = y.coerceIn(petR * 1.9f, height - petR * 1.6f)
+                  petY = y.coerceIn(petR * 1.9f, height - petR * 1.5f)
                   val dx = petX - oldX
                   val dy = petY - oldY
-                  vx = vx * 0.5f + dx * 45f
-                  physVy = physVy * 0.5f + dy * 45f
+                  vx = vx * 0.5f + dx * 55f
+                  physVy = physVy * 0.5f + dy * 55f
                   positionListener?.invoke(petX, petY)
                   invalidate()
               }
@@ -947,7 +1364,7 @@ jobs:
                   stateTime = 0f
                   idleTimer = 0f
                   nextRunDelay = Random.nextFloat() * 5f + 10f
-                  rareActionTimer = 18f
+                  rareActionTimer = 22f
                   invalidate()
               }
 
@@ -956,7 +1373,7 @@ jobs:
                   if (state != State.IDLE && state != State.YAWN && state != State.LISTEN) return
                   notifyCooldown = 8f
                   enterState(State.NOTIFY, 2.2f)
-                  spawnSparkles(petX, petY - petR * 1.5f, 8)
+                  spawnSparkles(petX, petY - petR * 1.6f, 10)
                   invalidate()
               }
 
@@ -968,10 +1385,10 @@ jobs:
 
               private fun startRunBurst() {
                   facingRight = Random.nextBoolean()
-                  val speed = (210f + Random.nextFloat() * 80f) * density
+                  val speed = (190f + Random.nextFloat() * 70f) * density
                   vx = (if (facingRight) 1 else -1) * speed
-                  val ang = (Random.nextFloat() * 2f - 1f) * 0.40f
-                  vy = sin(ang) * speed * 0.40f
+                  val ang = (Random.nextFloat() * 2f - 1f) * 0.35f
+                  vy = sin(ang) * speed * 0.35f
                   enterState(State.RUN, Random.nextFloat() * 1.2f + 2.8f)
               }
 
@@ -985,38 +1402,35 @@ jobs:
               }
 
               private fun updateSprings(dt: Float) {
-                  val accelX = vx * 0.02f
-                  val accelY = physVy * 0.015f
-                  val targetL = -accelX * 0.6f + sin(animPhase) * 3f
-                  val targetR = -accelX * 0.6f - sin(animPhase) * 3f
-                  tailVelL += (targetL - tailAngL) * 18f * dt
-                  tailVelL *= (1f - 6f * dt)
-                  tailAngL += tailVelL * dt
-                  tailVelR += (targetR - tailAngR) * 18f * dt
-                  tailVelR *= (1f - 6f * dt)
-                  tailAngR += tailVelR * dt
+                  val ax = vx * 0.02f
+                  val ay = physVy * 0.015f
+                  val tL = (-ax * 0.5f + sin(animPhase) * 3f).coerceIn(-0.7f, 0.7f)
+                  val tR = (-ax * 0.5f - sin(animPhase) * 3f).coerceIn(-0.7f, 0.7f)
+                  tailVelL += (tL - tailAngL) * 20f * dt
+                  tailVelL *= (1f - 6.5f * dt)
+                  tailAngL = (tailAngL + tailVelL * dt).coerceIn(-0.65f, 0.65f)
+                  tailVelR += (tR - tailAngR) * 20f * dt
+                  tailVelR *= (1f - 6.5f * dt)
+                  tailAngR = (tailAngR + tailVelR * dt).coerceIn(-0.65f, 0.65f)
 
-                  // Ахоге с жёстким ограничением
-                  val targetA = (-accelX * 0.8f + accelY * 0.15f).coerceIn(-0.6f, 0.6f)
-                  ahogeVel += (targetA - ahogeAng) * 30f * dt
-                  ahogeVel *= (1f - 8f * dt)
-                  ahogeAng = (ahogeAng + ahogeVel * dt).coerceIn(-0.5f, 0.5f)
+                  val tA = (-ax * 0.7f + ay * 0.15f).coerceIn(-0.45f, 0.45f)
+                  ahogeVel += (tA - ahogeAng) * 32f * dt
+                  ahogeVel *= (1f - 9f * dt)
+                  ahogeAng = (ahogeAng + ahogeVel * dt).coerceIn(-0.4f, 0.4f)
 
-                  val targetS = -vx * 0.015f
-                  skirtVel += (targetS - skirtSwing) * 22f * dt
-                  skirtVel *= (1f - 7f * dt)
-                  skirtSwing += skirtVel * dt
-                  val targetRib = -vx * 0.01f + sin(animPhase * 2f) * 2f
-                  ribVel += (targetRib - ribSwing) * 20f * dt
-                  ribVel *= (1f - 6f * dt)
-                  ribSwing += ribVel * dt
-                  val targetItem = -vx * 0.008f
-                  itemTiltVel += (targetItem - itemTilt) * 18f * dt
-                  itemTiltVel *= (1f - 5f * dt)
+                  val tS = (-vx * 0.014f).coerceIn(-0.5f, 0.5f)
+                  skirtVel += (tS - skirtSwing) * 24f * dt
+                  skirtVel *= (1f - 7.5f * dt)
+                  skirtSwing = (skirtSwing + skirtVel * dt).coerceIn(-0.45f, 0.45f)
+
+                  val tI = (-vx * 0.008f).coerceIn(-0.5f, 0.5f)
+                  itemTiltVel += (tI - itemTilt) * 20f * dt
+                  itemTiltVel *= (1f - 5.5f * dt)
                   itemTilt += itemTiltVel * dt
-                  tiltAngle += (0f - tiltAngle) * 8f * dt
-                  squashX += (1f - squashX) * 10f * dt
-                  squashY += (1f - squashY) * 10f * dt
+
+                  tiltAngle += (0f - tiltAngle) * 9f * dt
+                  squashX += (1f - squashX) * 11f * dt
+                  squashY += (1f - squashY) * 11f * dt
               }
 
               private fun spawnSparkles(x: Float, y: Float, n: Int) {
@@ -1034,11 +1448,11 @@ jobs:
               }
 
               private fun spawnDust(x: Float, y: Float) {
-                  repeat(4) {
+                  repeat(5) {
                       particles.add(Particle(
-                          x + (Random.nextFloat() - 0.5f) * 12f * density, y,
-                          (Random.nextFloat() - 0.5f) * 40f * density, -Random.nextFloat() * 20f * density,
-                          0.35f, 0.35f, 3f * density, 0x99FFFFFF.toInt()
+                          x + (Random.nextFloat() - 0.5f) * 14f * density, y,
+                          (Random.nextFloat() - 0.5f) * 45f * density, -Random.nextFloat() * 24f * density,
+                          0.35f, 0.35f, 3.2f * density, 0x99FFFFFF.toInt()
                       ))
                   }
               }
@@ -1056,7 +1470,7 @@ jobs:
                   }
 
                   animPhase += dt * 4.2f
-                  runPhase += dt * 13f
+                  runPhase += dt * 13.5f
                   stateTime += dt
                   grabPulse += dt * 6f
                   if (notifyCooldown > 0f) notifyCooldown -= dt
@@ -1065,7 +1479,7 @@ jobs:
                   blinkTimer -= dt
                   if (blinkTimer <= 0f) {
                       isBlinking = true
-                      blinkTimer = Random.nextFloat() * 3.5f + 2.3f
+                      blinkTimer = Random.nextFloat() * 3.6f + 2.2f
                   }
                   if (isBlinking && blinkTimer < 2.1f) {
                       isBlinking = false
@@ -1080,23 +1494,23 @@ jobs:
                       if (p.life <= 0f) { it.remove(); continue }
                       p.x += p.vx * dt
                       p.y += p.vy * dt
-                      p.vy += 160f * density * dt
+                      p.vy += 180f * density * dt
                   }
 
                   val gravityActive = state == State.IDLE || state == State.TOSS_ITEM || state == State.RECOVER ||
                           state == State.YAWN || state == State.SNEEZE || state == State.FALL ||
                           state == State.LISTEN || state == State.NOTIFY
                   if (gravityActive) {
-                      physVy += 1400f * density * dt
+                      physVy += 1450f * density * dt
                       petY += physVy * dt
                       val floorY = height - petR * 1.55f
                       if (petY >= floorY) {
                           petY = floorY
-                          if (abs(physVy) > 120f * density) {
+                          if (abs(physVy) > 130f * density) {
                               squashX = 1.18f
                               squashY = 0.82f
-                              spawnDust(petX, petY + petR * 1.2f)
-                              physVy = -physVy * 0.35f
+                              spawnDust(petX, petY + petR * 1.15f)
+                              physVy = -physVy * 0.34f
                           } else {
                               physVy = 0f
                           }
@@ -1119,7 +1533,7 @@ jobs:
                                   1 -> enterState(State.SNEEZE, 1.2f)
                                   2 -> {
                                       enterState(State.FALL, 1.8f)
-                                      physVy = -220f * density
+                                      physVy = -230f * density
                                   }
                                   3 -> enterState(State.LISTEN, 1.8f)
                               }
@@ -1132,8 +1546,8 @@ jobs:
                           bounceBounds()
                           tiltAngle = (if (facingRight) 8f else -8f)
                           if (stateTime >= stateDuration) {
-                              if (Random.nextFloat() < 0.82f && findInteractionTarget()) {
-                                  enterState(State.APPROACH_TARGET, 1.8f)
+                              if (Random.nextFloat() < 0.88f && findInteractionTarget()) {
+                                  enterState(State.APPROACH_TARGET, 2.0f)
                               } else {
                                   enterState(State.IDLE, 0f)
                                   idleTimer = 0f
@@ -1146,12 +1560,13 @@ jobs:
                           val dx = grabTargetX - petX
                           val dy = grabTargetY - petY
                           val dist = hypot(dx.toDouble(), dy.toDouble()).toFloat()
-                          if (dist > 16f * density && stateTime < stateDuration) {
+                          if (dist > 14f * density && stateTime < stateDuration) {
                               facingRight = dx >= 0
                               tiltAngle = (if (facingRight) 10f else -10f)
-                              petX += (dx / dist) * 190f * density * dt
-                              petY += (dy / dist) * 190f * density * dt
-                              vx = (dx / dist) * 190f
+                              val step = 230f * density * dt
+                              petX = (petX + (dx / dist) * step).coerceIn(petR * 1.4f, width - petR * 1.4f)
+                              petY = (petY + (dy / dist) * step).coerceIn(petR * 1.9f, height - petR * 1.5f)
+                              vx = (dx / dist) * 230f
                           } else {
                               enterState(State.GRAB_TARGET, 0.45f)
                           }
@@ -1160,32 +1575,32 @@ jobs:
                       State.GRAB_TARGET -> {
                           if (stateTime >= stateDuration) {
                               performGrab()
-                              enterState(State.INSPECT_CARRY, 2.2f)
-                              spawnSparkles(petX, petY - petR * 1.5f, 6)
+                              enterState(State.INSPECT_CARRY, 2.0f)
+                              spawnSparkles(grabTargetX, grabTargetY, 8)
                           }
                       }
 
                       State.INSPECT_CARRY -> {
                           if (stateTime >= stateDuration) {
                               enterState(State.RUN_WITH_ITEM, 2.4f)
-                              vx = (if (facingRight) 1 else -1) * 120f * density
+                              vx = (if (facingRight) 1 else -1) * 125f * density
                           }
                       }
 
                       State.RUN_WITH_ITEM -> {
                           petX += vx * dt
-                          petY += sin(runPhase * 0.8f) * 20f * density * dt
+                          petY += sin(runPhase * 0.8f) * 18f * density * dt
                           bounceBounds()
                           if (stateTime >= stateDuration) {
                               enterState(State.TOSS_ITEM, 1.1f)
-                              itemVx = (if (facingRight) 1 else -1) * 130f * density
-                              itemVy = -210f * density
+                              itemVx = (if (facingRight) 1 else -1) * 135f * density
+                              itemVy = -230f * density
                           }
                       }
 
                       State.TOSS_ITEM -> {
                           itemVx *= (1f - 0.8f * dt)
-                          itemVy += 520f * density * dt
+                          itemVy += 540f * density * dt
                           itemOffX += itemVx * dt
                           itemOffY += itemVy * dt
                           if (stateTime >= stateDuration) {
@@ -1197,14 +1612,14 @@ jobs:
                               enterState(State.IDLE, 0f)
                               idleTimer = 0f
                               nextRunDelay = Random.nextFloat() * 5f + 10f
-                              rareActionTimer = max(rareActionTimer, 18f)
+                              rareActionTimer = max(rareActionTimer, 22f)
                           }
                       }
 
                       State.YAWN, State.SNEEZE, State.LISTEN, State.NOTIFY -> {
                           if (stateTime >= stateDuration) {
                               enterState(State.IDLE, 0f)
-                              if (nextRunDelay < 3f) nextRunDelay = 7f
+                              if (nextRunDelay < 3f) nextRunDelay = 8f
                           }
                       }
 
@@ -1229,125 +1644,145 @@ jobs:
               }
 
               private fun findInteractionTarget(): Boolean {
-                  val targets = PetReactor.targets
-                  if (targets.isNotEmpty()) {
-                      val candidates = targets.filter {
-                          it.x in petR..(width - petR) && it.y in petR * 2f..(height - petR * 1.5f)
+                  val list = PetReactor.targets
+                  if (list.isNotEmpty()) {
+                      val filtered = list.filter { t ->
+                          t.x in (petR * 1.4f)..(width - petR * 1.4f) &&
+                          t.y in (petR * 2.0f)..(height - petR * 1.6f) &&
+                          hypot((t.x - petX).toDouble(), (t.y - petY).toDouble()) > 55f * density
                       }
-                      if (candidates.isNotEmpty()) {
-                          val t = candidates.random()
-                          grabTargetX = t.x
-                          grabTargetY = t.y
-                          grabTargetW = t.w
-                          grabTargetH = t.h
+                      val icons = filtered.filter { it.kind == 0 && !it.pkg.isNullOrEmpty() }
+                      val texts = filtered.filter { it.kind == 1 && it.label.isNotEmpty() }
+                      val pick = when {
+                          icons.isNotEmpty() && (texts.isEmpty() || Random.nextFloat() < 0.7f) -> icons.random()
+                          texts.isNotEmpty() -> texts.random()
+                          filtered.isNotEmpty() -> filtered.random()
+                          else -> null
+                      }
+                      if (pick != null) {
+                          grabTargetX = pick.x
+                          grabTargetY = pick.y
+                          grabTargetLabel = pick.label
+                          grabTargetPkg = pick.pkg
                           return true
                       }
                   }
+
+                  // Фолбэк без Accessibility: выбираем точку в стороне и красивый стикер
                   val dir = if (facingRight) 1 else -1
-                  val cx = (petX + dir * petR * 2.6f).coerceIn(petR * 1.4f, width - petR * 1.4f)
-                  val cy = (petY + (Random.nextFloat() * 2f - 1f) * petR * 1.8f)
-                      .coerceIn(petR * 2.4f, height - petR * 2.0f)
-                  grabTargetX = cx
-                  grabTargetY = cy
-                  grabTargetW = petR * 1.4f
-                  grabTargetH = petR * 1.4f
+                  val dist = (130f + Random.nextFloat() * 90f) * density
+                  grabTargetX = (petX + dir * dist).coerceIn(petR * 1.6f, width - petR * 1.6f)
+                  grabTargetY = (petY - (50f + Random.nextFloat() * 120f) * density)
+                      .coerceIn(petR * 2.2f, height - petR * 1.8f)
+                  val fallback = arrayOf("A", "Z", "M", "★", "♥", "?", "!", "✉")
+                  grabTargetLabel = fallback[Random.nextInt(fallback.size)]
+                  grabTargetPkg = null
                   return true
               }
 
               private fun performGrab() {
-                  frameRequester { screenBmp ->
-                      grabbed = cropAsSticker(screenBmp, grabTargetX.toInt(), grabTargetY.toInt(), grabTargetW.toInt(), grabTargetH.toInt())
-                  }
-                  Handler(Looper.getMainLooper()).postDelayed({
-                      if (grabbed == null) {
-                          grabbed = createSyntheticSticker()
-                      }
-                  }, 130)
+                  grabbed = buildCleanSticker(grabTargetPkg, grabTargetLabel)
               }
 
-              private fun cropAsSticker(src: Bitmap, cx: Int, cy: Int, tw: Int, th: Int): Bitmap {
-                  val size = tw.coerceIn(56, 170)
-                  val sizeH = th.coerceIn(56, 170)
-                  val halfW = size / 2
-                  val halfH = sizeH / 2
-                  val l = (cx - halfW).coerceIn(0, (src.width - size).coerceAtLeast(0))
-                  val t = (cy - halfH).coerceIn(0, (src.height - sizeH).coerceAtLeast(0))
-                  val r = (l + size).coerceAtMost(src.width)
-                  val b = (t + sizeH).coerceAtMost(src.height)
-                  val cw = (r - l).coerceAtLeast(16)
-                  val ch = (b - t).coerceAtLeast(16)
-
-                  val raw = Bitmap.createBitmap(src, l, t, cw, ch)
-                  val out = Bitmap.createBitmap(cw, ch, Bitmap.Config.ARGB_8888)
-                  val c = Canvas(out)
-                  val path = Path()
-                  val rad = cw * 0.26f
-                  path.addRoundRect(RectF(0f, 0f, cw.toFloat(), ch.toFloat()), rad, rad, Path.Direction.CW)
-                  c.save()
-                  c.clipPath(path)
-                  c.drawBitmap(raw, 0f, 0f, null)
-                  c.restore()
-
-                  val border = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                      style = Paint.Style.STROKE
-                      strokeWidth = 3f * density
-                      color = 0xFFFFF59D.toInt()
-                  }
-                  c.drawRoundRect(RectF(2f, 2f, cw - 2f, ch - 2f), rad, rad, border)
-                  return out
-              }
-
-              private fun createSyntheticSticker(): Bitmap {
-                  val size = (petR * 1.3f).toInt().coerceIn(56, 140)
+              private fun buildCleanSticker(pkg: String?, label: String): Bitmap {
+                  val size = (petR * 1.45f).toInt().coerceIn(72, 160)
                   val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
                   val c = Canvas(bmp)
-                  val p = Paint(Paint.ANTI_ALIAS_FLAG)
-                  val kind = Random.nextInt(3)
-                  if (kind == 0) {
-                      p.color = 0xFFFFF8E1.toInt()
-                      c.drawRoundRect(RectF(2f, 2f, size - 2f, size - 2f), size * 0.24f, size * 0.24f, p)
-                      p.style = Paint.Style.STROKE
-                      p.strokeWidth = 3f * density
-                      p.color = 0xFFFF7043.toInt()
-                      c.drawRoundRect(RectF(2f, 2f, size - 2f, size - 2f), size * 0.24f, size * 0.24f, p)
-                      p.style = Paint.Style.FILL
-                      p.color = 0xFF4A2A18.toInt()
-                      p.textSize = size * 0.48f
-                      p.typeface = Typeface.DEFAULT_BOLD
-                      p.textAlign = Paint.Align.CENTER
-                      val sym = arrayOf("A", "B", "Я", "★", "?", "!")[Random.nextInt(6)]
-                      val fm = p.fontMetrics
-                      c.drawText(sym, size / 2f, size / 2f - (fm.ascent + fm.descent) / 2f, p)
-                  } else if (kind == 1) {
-                      p.color = 0xFFFFFFFF.toInt()
-                      c.drawRoundRect(RectF(2f, size * 0.20f, size - 2f, size * 0.80f), size * 0.16f, size * 0.16f, p)
-                      p.style = Paint.Style.STROKE
-                      p.strokeWidth = 2.5f * density
-                      p.color = 0xFFFF6B9D.toInt()
-                      c.drawRoundRect(RectF(2f, size * 0.20f, size - 2f, size * 0.80f), size * 0.16f, size * 0.16f, p)
-                      p.style = Paint.Style.FILL
-                      p.color = 0xFFFF6B9D.toInt()
-                      c.drawCircle(size * 0.28f, size * 0.50f, size * 0.09f, p)
-                      p.color = 0xFF4A2A18.toInt()
-                      c.drawRect(size * 0.42f, size * 0.42f, size * 0.80f, size * 0.47f, p)
-                      c.drawRect(size * 0.42f, size * 0.54f, size * 0.68f, size * 0.59f, p)
-                  } else {
-                      p.color = 0xFF5C6BC0.toInt()
-                      c.drawRoundRect(RectF(2f, 2f, size - 2f, size - 2f), size * 0.26f, size * 0.26f, p)
-                      p.style = Paint.Style.STROKE
-                      p.strokeWidth = 2.5f * density
-                      p.color = Color.WHITE
-                      c.drawRoundRect(RectF(2f, 2f, size - 2f, size - 2f), size * 0.26f, size * 0.26f, p)
-                      p.style = Paint.Style.FILL
-                      c.drawCircle(size / 2f, size / 2f, size * 0.20f, whitePaint)
-                      c.drawCircle(size / 2f, size / 2f, size * 0.09f, p)
+
+                  // Реальная иконка приложения, если есть пакет
+                  if (!pkg.isNullOrEmpty()) {
+                      val appIcon = runCatching {
+                          val d = context.packageManager.getApplicationIcon(pkg)
+                          drawableToBitmap(d, size)
+                      }.getOrNull()
+                      if (appIcon != null) {
+                          val inset = size * 0.06f
+                          val rect = RectF(inset, inset, size - inset, size - inset)
+                          val rr = size * 0.22f
+                          // Тень
+                          val shadowP = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                              color = 0x66000000
+                              maskFilter = BlurMaskFilter(size * 0.05f, BlurMaskFilter.Blur.NORMAL)
+                          }
+                          c.drawRoundRect(rect, rr, rr, shadowP)
+                          // Клип по скруглённому квадрату
+                          val clip = Path().apply { addRoundRect(rect, rr, rr, Path.Direction.CW) }
+                          c.save()
+                          c.clipPath(clip)
+                          c.drawBitmap(appIcon, null, rect, Paint(Paint.FILTER_BITMAP_FLAG))
+                          // Глянцевый блик сверху
+                          val gloss = Paint(Paint.ANTI_ALIAS_FLAG)
+                          gloss.shader = LinearGradient(0f, inset, 0f, size * 0.55f,
+                              intArrayOf(0x55FFFFFF, 0x00FFFFFF), null, Shader.TileMode.CLAMP)
+                          c.drawRect(rect, gloss)
+                          c.restore()
+                          // Белая окантовка
+                          val border = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                              color = Color.WHITE
+                              style = Paint.Style.STROKE
+                              strokeWidth = size * 0.045f
+                          }
+                          c.drawRoundRect(rect, rr, rr, border)
+                          return bmp
+                      }
                   }
+
+                  // Чистый стикер с буквой/символом/уведомлением
+                  val inset = size * 0.07f
+                  val rect = RectF(inset, inset, size - inset, size - inset)
+                  val rr = size * 0.24f
+                  val shadowP = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                      color = 0x66000000
+                      maskFilter = BlurMaskFilter(size * 0.05f, BlurMaskFilter.Blur.NORMAL)
+                  }
+                  c.drawRoundRect(rect, rr, rr, shadowP)
+
+                  val bg = Paint(Paint.ANTI_ALIAS_FLAG)
+                  val skin = Skins.list[skinIndex.coerceIn(0, Skins.list.size - 1)]
+                  bg.shader = LinearGradient(inset, inset, size - inset, size - inset,
+                      intArrayOf(skin.hairTop, skin.skirt, skin.skirtDark),
+                      floatArrayOf(0f, 0.55f, 1f), Shader.TileMode.CLAMP)
+                  c.drawRoundRect(rect, rr, rr, bg)
+                  bg.shader = null
+
+                  // Глянец
+                  val gloss = Paint(Paint.ANTI_ALIAS_FLAG)
+                  gloss.shader = LinearGradient(0f, inset, 0f, size * 0.5f,
+                      intArrayOf(0x77FFFFFF, 0x00FFFFFF), null, Shader.TileMode.CLAMP)
+                  c.drawRoundRect(rect, rr, rr, gloss)
+
+                  // Окантовка
+                  c.drawRoundRect(rect, rr, rr, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                      color = Color.WHITE
+                      style = Paint.Style.STROKE
+                      strokeWidth = size * 0.045f
+                  })
+
+                  val sym = label.trim().take(2).ifEmpty { "★" }
+                  val tp = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                      color = Color.WHITE
+                      textSize = if (sym.length == 1) size * 0.50f else size * 0.36f
+                      typeface = Typeface.DEFAULT_BOLD
+                      textAlign = Paint.Align.CENTER
+                      setShadowLayer(size * 0.03f, 0f, size * 0.02f, 0x88000000.toInt())
+                  }
+                  val fm = tp.fontMetrics
+                  val baseline = size / 2f - (fm.ascent + fm.descent) / 2f
+                  c.drawText(sym, size / 2f, baseline, tp)
+                  return bmp
+              }
+
+              private fun drawableToBitmap(drawable: Drawable, size: Int): Bitmap {
+                  val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+                  val c = Canvas(bmp)
+                  drawable.setBounds(0, 0, size, size)
+                  drawable.draw(c)
                   return bmp
               }
 
               private fun bounceBounds() {
                   val marginX = petR * 1.45f
-                  val marginTop = petR * 2.1f
+                  val marginTop = petR * 2.0f
                   val marginBottom = petR * 1.55f
                   if (petX < marginX) {
                       petX = marginX
@@ -1373,20 +1808,18 @@ jobs:
                   super.onDraw(canvas)
                   if (width == 0 || height == 0) return
 
-                  val skin = Skins.list[skinIndex.coerceIn(0, Skins.list.size - 1)]
                   val cx = petX
                   val cy = petY
                   val R = petR
 
+                  // Тень на полу
                   val floorY = height - R * 1.55f
-                  val distFromFloor = ((floorY - cy) / (height * 0.5f)).coerceIn(0f, 1f)
-                  val shadowScale = 1f - distFromFloor * 0.45f
+                  val distFromFloor = ((floorY - cy) / (height * 0.45f)).coerceIn(0f, 1f)
+                  val shadowScale = 1f - distFromFloor * 0.5f
                   canvas.drawOval(
-                      RectF(
-                          cx - R * 0.85f * shadowScale, floorY + R * 1.05f,
-                          cx + R * 0.85f * shadowScale, floorY + R * 1.32f
-                      ),
-                      Paint(shadowPaint).apply { alpha = (110 * shadowScale).toInt() }
+                      RectF(cx - R * 0.85f * shadowScale, floorY + R * 1.12f,
+                          cx + R * 0.85f * shadowScale, floorY + R * 1.38f),
+                      Paint(shadowPaint).apply { alpha = (115 * shadowScale).toInt() }
                   )
 
                   var rotation = tiltAngle
@@ -1395,8 +1828,8 @@ jobs:
                   when (state) {
                       State.FALL -> rotation = 78f * minOf(stateTime * 3f, 1f)
                       State.LISTEN -> rotation = -8f
-                      State.SNEEZE -> shakeX = sin(stateTime * 65f) * 4.5f * density
-                      State.DRAGGED -> dangleRot = sin(animPhase * 8f) * 14f
+                      State.SNEEZE -> shakeX = sin(stateTime * 65f) * 4f * density
+                      State.DRAGGED -> dangleRot = sin(animPhase * 8f) * 13f
                       State.RECOVER -> rotation = 78f * (1f - minOf(stateTime / stateDuration, 1f))
                       else -> {}
                   }
@@ -1413,46 +1846,161 @@ jobs:
                   canvas.rotate(rotation)
                   canvas.rotate(dangleRot)
                   canvas.scale(squashX, squashY)
-                  if (!facingRight) {
-                      canvas.scale(-1f, 1f)
+                  val sc = charScale
+                  canvas.scale(if (facingRight) sc else -sc, sc)
+
+                  val ox = -art.ORIGIN
+                  val oy = -art.ORIGIN
+
+                  // 1. Хвосты с физикой
+                  canvas.save()
+                  canvas.rotate(Math.toDegrees(tailAngL.toDouble()).toFloat(), -54f, -86f)
+                  canvas.drawBitmap(art.tailL, ox, oy, null)
+                  canvas.save()
+                  canvas.rotate(Math.toDegrees(tailAngL.toDouble() * 0.6f).toFloat(), -70f, -80f)
+                  canvas.drawBitmap(art.bow, -70f - 25f - ox, -80f - 25f - oy, null)
+                  canvas.restore()
+                  canvas.restore()
+
+                  canvas.save()
+                  canvas.rotate(Math.toDegrees(tailAngR.toDouble()).toFloat(), 54f, -86f)
+                  canvas.drawBitmap(art.tailR, ox, oy, null)
+                  canvas.save()
+                  canvas.rotate(Math.toDegrees(tailAngR.toDouble() * 0.6f).toFloat(), 70f, -80f)
+                  canvas.drawBitmap(art.bow, 70f - 25f - ox, -80f - 25f - oy, null)
+                  canvas.restore()
+                  canvas.restore()
+
+                  // 2. Задние волосы
+                  canvas.drawBitmap(art.backHair, ox, oy, null)
+
+                  // 3. Ноги
+                  val running = state == State.RUN || state == State.RUN_WITH_ITEM || state == State.APPROACH_TARGET
+                  val legSwing = if (running) sin(runPhase) * 13f else 0f
+                  drawLeg(canvas, -16f + legSwing, 72f, 122f, art.skin)
+                  drawLeg(canvas, 16f - legSwing, 72f, 122f, art.skin)
+
+                  // 4. Юбка с физикой
+                  canvas.save()
+                  canvas.rotate(Math.toDegrees(skirtSwing.toDouble()).toFloat(), 0f, 18f)
+                  canvas.drawBitmap(art.skirt, ox, oy, null)
+                  canvas.restore()
+
+                  // 5. Торс
+                  canvas.drawBitmap(art.torso, ox, oy, null)
+
+                  // 6. Руки
+                  val armSwing = if (running) sin(runPhase + Math.PI.toFloat()) * 12f else 0f
+                  drawArm(canvas, -36f, -6f, -54f, 34f + armSwing)
+                  when (state) {
+                      State.NOTIFY -> {
+                          val wave = sin(stateTime * 18f) * 6f
+                          drawArm(canvas, 36f, -6f, 68f + wave, -54f)
+                      }
+                      State.GRAB_TARGET -> drawArm(canvas, 36f, -6f, 84f, -12f)
+                      State.INSPECT_CARRY, State.RUN_WITH_ITEM, State.TOSS_ITEM -> drawArm(canvas, 36f, -6f, 56f, -72f)
+                      State.YAWN -> drawArm(canvas, 36f, -6f, 20f, -42f)
+                      State.DRAGGED -> drawArm(canvas, 36f, -6f, 60f, -56f)
+                      State.RUN, State.APPROACH_TARGET -> drawArm(canvas, 36f, -6f, 54f, 34f - armSwing)
+                      else -> drawArm(canvas, 36f, -6f, 54f, 36f)
                   }
 
-                  drawAnimeGirl(canvas, R, skin, state, stateTime)
+                  // 7. Голова и лицо
+                  canvas.drawBitmap(art.headBase, ox, oy, null)
 
+                  // Ротик
+                  drawMouth(canvas, state, stateTime)
+
+                  // Глаза (выбираем состояние)
+                  val wide = state == State.DRAGGED || state == State.SNEEZE || state == State.NOTIFY
+                  val closed = isBlinking || state == State.YAWN || state == State.FALL
+                  val happy = state == State.NOTIFY || state == State.INSPECT_CARRY
+                  val eyeBmp = when {
+                      state == State.SNEEZE -> art.eyesWide
+                      closed -> art.eyesBlink
+                      happy -> art.eyesHappy
+                      wide -> art.eyesWide
+                      else -> art.eyesNormal
+                  }
+                  canvas.drawBitmap(eyeBmp, ox, oy, null)
+
+                  // Свечение глаз при уведомлении
+                  if (state == State.NOTIFY) {
+                      val a = ((sin(stateTime * 12f) * 0.5f + 0.5f) * 190f + 50f).toInt().coerceIn(0, 255)
+                      glowPaint.style = Paint.Style.FILL
+                      for (sx in intArrayOf(-31, 31)) {
+                          glowPaint.shader = RadialGradient(sx.toFloat(), -74f, 28f,
+                              intArrayOf(Color.argb(a, 255, 232, 80), Color.TRANSPARENT),
+                              null, Shader.TileMode.CLAMP)
+                          canvas.drawCircle(sx.toFloat(), -74f, 28f, glowPaint)
+                          drawStar(canvas, sx.toFloat(), -74f, 9f, sparklePaint)
+                      }
+                      glowPaint.shader = null
+                  }
+
+                  // 8. Передние волосы (чёлка)
+                  canvas.drawBitmap(art.bangs, ox, oy, null)
+
+                  // Бровки поверх чёлки
+                  canvas.drawArc(RectF(-45f, -106f, -17f, -94f), 205f, 125f, false, browPaint)
+                  canvas.drawArc(RectF(17f, -106f, 45f, -94f), 210f, 125f, false, browPaint)
+
+                  // 9. Короткая ахоге (жёстко ограничена, не растягивается)
+                  val ahogeLen = 34f
+                  val ang = ahogeAng.coerceIn(-0.4f, 0.4f)
+                  val tipX = sin(ang) * ahogeLen
+                  val tipY = -142f - cos(ang) * ahogeLen
+                  val ahoge = Path().apply {
+                      moveTo(0f, -140f)
+                      quadTo(tipX * 0.45f - 6f, tipY - 4f, tipX, tipY)
+                  }
+                  canvas.drawPath(ahoge, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                      color = art.skin.hairMain
+                      style = Paint.Style.STROKE
+                      strokeWidth = 6f
+                      strokeCap = Paint.Cap.ROUND
+                  })
+                  canvas.drawPath(ahoge, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                      color = 0xFF331D24.toInt()
+                      style = Paint.Style.STROKE
+                      strokeWidth = 2f
+                      strokeCap = Paint.Cap.ROUND
+                  })
+
+                  // Пузыри эмоций
                   when (state) {
-                      State.NOTIFY -> drawBubble(canvas, R * 0.95f, -R * 1.80f, "!")
-                      State.LISTEN -> drawBubble(canvas, R * 0.80f, -R * 1.70f, "?")
-                      State.SNEEZE -> drawBubble(canvas, R * 0.95f, -R * 1.65f, "Апчхи!")
-                      State.YAWN -> drawBubble(canvas, R * 0.85f, -R * 1.65f, "Z-z-z")
-                      State.FALL -> drawBubble(canvas, R * 0.75f, -R * 0.7f, "Ой...")
-                      State.INSPECT_CARRY -> drawBubble(canvas, R * 0.80f, -R * 1.75f, "Ой, что это?")
+                      State.NOTIFY -> drawBubble(canvas, 40f, -168f, "!")
+                      State.LISTEN -> drawBubble(canvas, 36f, -162f, "?")
+                      State.SNEEZE -> drawBubble(canvas, 44f, -160f, "Апчхи!")
+                      State.YAWN -> drawBubble(canvas, 40f, -160f, "Z-z-z")
+                      State.FALL -> drawBubble(canvas, 36f, -80f, "Ой...")
+                      State.INSPECT_CARRY -> drawBubble(canvas, 44f, -166f, "Ой, что это?")
                       else -> {}
                   }
 
+                  // Звёздочки при падении
                   if (state == State.FALL) {
-                      val starY = -R * 0.9f
-                      val orbit = R * 0.55f
                       for (i in 0..2) {
-                          val ang = stateTime * 5f + i * (Math.PI * 2f / 3f)
-                          val sx = cos(ang).toFloat() * orbit
-                          val sy = starY + sin(ang).toFloat() * orbit * 0.35f
-                          drawStar(canvas, sx, sy, R * 0.10f, sparklePaint)
+                          val a2 = stateTime * 5f + i * (Math.PI.toFloat() * 2f / 3f)
+                          drawStar(canvas, cos(a2) * 34f, -92f + sin(a2) * 12f, 7f, sparklePaint)
                       }
                   }
 
+                  // Подсветка точки захвата
                   if (state == State.GRAB_TARGET) {
-                      val gx = (grabTargetX - cx) / (if (facingRight) 1f else -1f)
-                      val gy = grabTargetY - cy
-                      val rad = R * (0.35f + sin(grabPulse) * 0.08f)
+                      val gx = (grabTargetX - cx) / (if (facingRight) sc else -sc)
+                      val gy = (grabTargetY - cy) / sc
+                      val rad = 26f + sin(grabPulse) * 5f
                       glowPaint.style = Paint.Style.STROKE
-                      glowPaint.strokeWidth = 2.5f * density
+                      glowPaint.strokeWidth = 4f
                       glowPaint.color = 0xFFFFEB3B.toInt()
                       canvas.drawCircle(gx, gy, rad, glowPaint)
-                      drawStar(canvas, gx, gy, R * 0.15f, sparklePaint)
+                      drawStar(canvas, gx, gy, 10f, sparklePaint)
                   }
 
                   canvas.restore()
 
+                  // Захваченный предмет в экранных координатах (не зеркалится)
                   grabbed?.let { bmp ->
                       val alpha = if (state == State.TOSS_ITEM) {
                           ((1f - stateTime / stateDuration).coerceIn(0f, 1f) * 255).toInt()
@@ -1460,490 +2008,100 @@ jobs:
 
                       val holdX = cx - bmp.width / 2f + itemOffX
                       val holdY = when (state) {
-                          State.TOSS_ITEM -> cy - petR * 1.8f + itemOffY
-                          State.INSPECT_CARRY -> cy - petR * 1.95f + sin(stateTime * 8f) * 4f * density
-                          else -> cy - petR * 1.95f + sin(runPhase) * 4f * density
+                          State.TOSS_ITEM -> cy - petR * 1.85f + itemOffY
+                          State.INSPECT_CARRY -> cy - petR * 2.05f + sin(stateTime * 8f) * 3.5f * density
+                          else -> cy - petR * 2.05f + sin(runPhase) * 4f * density
                       }
 
-                      grabPaint.alpha = alpha
                       canvas.save()
                       canvas.rotate(itemTilt, holdX + bmp.width / 2f, holdY + bmp.height / 2f)
-                      if (state != State.GRAB_TARGET) {
-                          grabFramePaint.alpha = (alpha * 0.85f).toInt()
-                          canvas.drawRoundRect(
-                              RectF(holdX - 3f, holdY - 3f, holdX + bmp.width + 3f, holdY + bmp.height + 3f),
-                              12f * density, 12f * density, grabFramePaint
-                          )
-                      }
-                      canvas.drawBitmap(bmp, holdX, holdY, grabPaint)
+                      val p = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply { this.alpha = alpha }
+                      canvas.drawBitmap(bmp, holdX, holdY, p)
                       canvas.restore()
                   }
 
-                  for (p in particles) {
-                      val a = (p.life / p.maxLife * 255).toInt().coerceIn(0, 255)
+                  // Частицы
+                  for (pt in particles) {
+                      val a = (pt.life / pt.maxLife * 255).toInt().coerceIn(0, 255)
                       val pp = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                          color = p.color
+                          color = pt.color
                           alpha = a
                       }
-                      canvas.drawCircle(p.x, p.y, p.size * (p.life / p.maxLife), pp)
+                      canvas.drawCircle(pt.x, pt.y, pt.size * (pt.life / pt.maxLife), pp)
                   }
 
                   canvas.drawText("FPS %.0f".format(fps), 10f * density, 20f * density, fpsPaint)
               }
 
-              private fun drawAnimeGirl(c: Canvas, R: Float, skin: AnimeSkin, st: State, t: Float) {
-                  hairLightPaint.color = skin.hairLight
-                  hairMainPaint.color = skin.hairMain
-                  hairDarkPaint.color = skin.hairDark
-                  accentPaint.color = skin.dressAccent
-                  collarPaint.color = skin.collar
-                  ribbonPaint.color = skin.ribbon
-                  sockBandPaint.color = skin.sockBand
-                  shoePaint.color = skin.shoe
+              private fun drawLeg(c: Canvas, x: Float, top: Float, bottom: Float, skin: AnimeSkin) {
+                  val sp = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFE8D6.toInt() }
+                  c.drawRoundRect(RectF(x - 10f, top, x + 10f, bottom - 22f), 6f, 6f, sp)
+                  c.drawRoundRect(RectF(x - 10f, top, x + 10f, bottom - 22f), 6f, 6f, outlinePaint)
 
-                  val running = st == State.RUN || st == State.RUN_WITH_ITEM || st == State.APPROACH_TARGET
-                  val sway = sin(animPhase * 1.5f) * 4f * density
-                  val runStream = if (running) R * 0.55f else 0f
+                  // Гольф
+                  c.drawRoundRect(RectF(x - 10.5f, bottom - 44f, x + 10.5f, bottom), 6f, 6f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE })
+                  c.drawRoundRect(RectF(x - 10.5f, bottom - 44f, x + 10.5f, bottom - 36f), 3f, 3f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = skin.sockBand })
+                  c.drawRoundRect(RectF(x - 10.5f, bottom - 44f, x + 10.5f, bottom), 6f, 6f, outlinePaint)
 
-                  val headCy = -R * 0.78f
-                  val headRx = R * 0.68f
-                  val headRy = R * 0.64f
+                  // Туфелька
+                  val shoe = RectF(x - 14f, bottom - 4f, x + 20f, bottom + 12f)
+                  c.drawOval(shoe, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = skin.shoe })
+                  c.drawOval(shoe, outlinePaint)
+                  c.drawOval(RectF(x - 3f, bottom + 1f, x + 10f, bottom + 5f), Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE })
+              }
 
-                  val tailSwing = sway + if (running) sin(runPhase * 2f) * 7f * density else 0f
-                  val tailLRad = Math.toRadians((-16f + tailAngL * 14f).toDouble())
-                  val tailRRad = Math.toRadians((16f + tailAngR * 14f).toDouble())
-
-                  val leftTail = Path().apply {
-                      moveTo(-headRx * 0.95f, headCy - R * 0.30f)
-                      quadTo(-R * (1.55f + cos(tailLRad).toFloat() * 0.35f) - runStream - tailSwing * 0.3f,
-                          headCy + R * (0.30f + sin(tailLRad).toFloat() * 0.5f),
-                          -R * (1.45f + cos(tailLRad).toFloat() * 0.55f) - runStream - tailSwing,
-                          headCy + R * (1.25f + sin(tailLRad).toFloat() * 0.6f))
-                      quadTo(-R * 1.10f, headCy + R * 0.90f, -R * 0.98f, headCy + R * 0.35f)
-                      quadTo(-headRx * 1.05f, headCy, -headRx * 0.95f, headCy - R * 0.30f)
-                      close()
-                  }
-                  val rightTail = Path().apply {
-                      moveTo(headRx * 0.95f, headCy - R * 0.30f)
-                      quadTo(R * (1.55f + cos(tailRRad).toFloat() * 0.35f) + runStream + tailSwing * 0.3f,
-                          headCy + R * (0.30f + sin(tailRRad).toFloat() * 0.5f),
-                          R * (1.45f + cos(tailRRad).toFloat() * 0.55f) + runStream + tailSwing,
-                          headCy + R * (1.25f + sin(tailRRad).toFloat() * 0.6f))
-                      quadTo(R * 1.10f, headCy + R * 0.90f, R * 0.98f, headCy + R * 0.35f)
-                      quadTo(headRx * 1.05f, headCy, headRx * 0.95f, headCy - R * 0.30f)
-                      close()
-                  }
-                  c.drawPath(leftTail, hairDarkPaint)
-                  c.drawPath(rightTail, hairDarkPaint)
-                  c.drawPath(leftTail, Paint(hairMainPaint).apply { alpha = 140 })
-                  c.drawPath(rightTail, Paint(hairMainPaint).apply { alpha = 140 })
-
-                  val backHair = Path().apply {
-                      moveTo(-headRx * 1.05f, headCy - R * 0.1f)
-                      quadTo(-R * 0.95f - runStream * 0.3f, R * 0.65f, 0f, R * 0.75f)
-                      quadTo(R * 0.95f + runStream * 0.3f, R * 0.65f, headRx * 1.05f, headCy - R * 0.1f)
-                      lineTo(headRx * 0.8f, headCy - headRy * 0.9f)
-                      lineTo(-headRx * 0.8f, headCy - headRy * 0.9f)
-                      close()
-                  }
-                  c.drawPath(backHair, hairDarkPaint)
-
-                  val legSwing = if (running) sin(runPhase) * R * 0.34f else 0f
-                  drawLeg(c, -R * 0.26f + legSwing, R * 0.72f, R * 1.22f, R)
-                  drawLeg(c, R * 0.26f - legSwing, R * 0.72f, R * 1.22f, R)
-
-                  val skirtPath = Path().apply {
-                      moveTo(-R * 0.40f, R * 0.18f)
-                      lineTo(R * 0.40f, R * 0.18f)
-                      lineTo(R * 0.82f + skirtSwing, R * 0.82f)
-                      quadTo(0f, R * 0.92f, -R * 0.82f + skirtSwing, R * 0.82f)
-                      close()
-                  }
-                  c.drawPath(skirtPath, accentPaint)
-                  val pleatShade = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x33000000 }
-                  val pleatLight = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x44FFFFFF }
-                  for (i in -2..2) {
-                      val xTop = i * R * 0.15f
-                      val xBot = i * R * 0.28f + skirtSwing
-                      c.drawLine(xTop, R * 0.26f, xBot, R * 0.82f,
-                          if (i % 2 == 0) pleatShade else pleatLight)
-                  }
-                  c.drawPath(skirtPath, outlinePaint)
-                  val hemPath = Path().apply {
-                      moveTo(-R * 0.76f + skirtSwing, R * 0.76f)
-                      quadTo(0f, R * 0.86f, R * 0.76f + skirtSwing, R * 0.76f)
-                  }
-                  c.drawPath(hemPath, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+              private fun drawArm(c: Canvas, x1: Float, y1: Float, x2: Float, y2: Float) {
+                  val mx = (x1 + x2) / 2f
+                  val my = (y1 + y2) / 2f
+                  val sleeve = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                       color = Color.WHITE
                       style = Paint.Style.STROKE
-                      strokeWidth = 2.8f * density
-                  })
-
-                  val torsoPath = Path().apply {
-                      moveTo(-R * 0.36f, -R * 0.16f)
-                      lineTo(R * 0.36f, -R * 0.16f)
-                      quadTo(R * 0.40f, R * 0.05f, R * 0.38f, R * 0.24f)
-                      lineTo(-R * 0.38f, R * 0.24f)
-                      quadTo(-R * 0.40f, R * 0.05f, -R * 0.36f, -R * 0.16f)
-                      close()
+                      strokeWidth = 18f
+                      strokeCap = Paint.Cap.ROUND
                   }
-                  c.drawPath(torsoPath, dressPaint)
-                  val torsoShade = Path().apply {
-                      moveTo(R * 0.14f, -R * 0.16f)
-                      lineTo(R * 0.36f, -R * 0.16f)
-                      lineTo(R * 0.38f, R * 0.24f)
-                      lineTo(R * 0.16f, R * 0.24f)
-                      close()
-                  }
-                  c.drawPath(torsoShade, dressShadePaint)
-                  c.drawPath(torsoPath, outlinePaint)
-
-                  val collarPath = Path().apply {
-                      moveTo(-R * 0.38f, -R * 0.16f)
-                      lineTo(-R * 0.18f, -R * 0.18f)
-                      lineTo(0f, R * 0.08f)
-                      lineTo(R * 0.18f, -R * 0.18f)
-                      lineTo(R * 0.38f, -R * 0.16f)
-                      lineTo(R * 0.30f, -R * 0.26f)
-                      lineTo(0f, -R * 0.08f)
-                      lineTo(-R * 0.30f, -R * 0.26f)
-                      close()
-                  }
-                  c.drawPath(collarPath, accentPaint)
-                  c.drawPath(collarPath, Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                      color = Color.WHITE
+                  val skinArm = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                      color = 0xFFFFE8D6.toInt()
                       style = Paint.Style.STROKE
-                      strokeWidth = 1.4f * density
-                  })
-                  c.drawPath(collarPath, outlinePaint)
-
-                  c.save()
-                  c.rotate(ribSwing, 0f, R * 0.12f)
-                  drawRibbonBow(c, 0f, R * 0.12f, R * 0.30f, skin.ribbon)
-                  c.restore()
-
-                  val armSwing = if (running) sin(runPhase + Math.PI.toFloat()) * R * 0.32f else 0f
-                  drawArm(c, -R * 0.42f, -R * 0.06f, -R * 0.62f, R * 0.34f + armSwing, R)
-
-                  when (st) {
-                      State.NOTIFY -> {
-                          val wave = sin(t * 18f) * 0.55f
-                          drawArm(c, R * 0.42f, -R * 0.06f, R * (1.15f + wave * 0.25f), -R * 0.75f, R)
-                      }
-                      State.GRAB_TARGET -> {
-                          drawArm(c, R * 0.42f, -R * 0.06f, R * 1.35f, -R * 0.12f, R)
-                      }
-                      State.INSPECT_CARRY, State.RUN_WITH_ITEM, State.TOSS_ITEM -> {
-                          drawArm(c, R * 0.42f, -R * 0.06f, R * 0.85f, -R * 0.85f, R)
-                      }
-                      State.YAWN -> {
-                          drawArm(c, R * 0.42f, -R * 0.06f, R * 0.25f, -R * 0.40f, R)
-                      }
-                      State.DRAGGED -> {
-                          drawArm(c, R * 0.42f, -R * 0.06f, R * 0.78f, -R * 0.68f, R)
-                      }
-                      State.RUN, State.APPROACH_TARGET -> {
-                          drawArm(c, R * 0.42f, -R * 0.06f, R * 0.62f, R * 0.34f - armSwing, R)
-                      }
-                      else -> {
-                          drawArm(c, R * 0.42f, -R * 0.06f, R * 0.60f, R * 0.36f, R)
-                      }
+                      strokeWidth = 11f
+                      strokeCap = Paint.Cap.ROUND
                   }
+                  c.drawLine(x1, y1, mx, my, sleeve)
+                  c.drawLine(x1, y1, mx, my, outlinePaint)
+                  c.drawLine(mx, my, x2, y2, skinArm)
+                  c.drawCircle(x2, y2, 7.5f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFE8D6.toInt() })
+                  c.drawCircle(x2, y2, 7.5f, outlinePaint)
+              }
 
-                  c.drawRoundRect(
-                      RectF(-R * 0.12f, -R * 0.28f, R * 0.12f, -R * 0.12f),
-                      R * 0.06f, R * 0.06f, skinShadePaint
-                  )
-
-                  val facePath = Path().apply {
-                      moveTo(0f, headCy - headRy)
-                      quadTo(headRx * 1.02f, headCy - headRy * 0.95f, headRx, headCy)
-                      quadTo(headRx * 0.98f, headCy + headRy * 0.85f, 0f, headCy + headRy * 1.02f)
-                      quadTo(-headRx * 0.98f, headCy + headRy * 0.85f, -headRx, headCy)
-                      quadTo(-headRx * 1.02f, headCy - headRy * 0.95f, 0f, headCy - headRy)
-                      close()
-                  }
-                  c.drawPath(facePath, skinPaint)
-                  c.save()
-                  c.clipPath(facePath)
-                  c.drawOval(
-                      RectF(-headRx, headCy - headRy * 1.1f, headRx, headCy - headRy * 0.15f),
-                      Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x22A05A48 }
-                  )
-                  c.restore()
-                  c.drawPath(facePath, outlinePaint)
-
-                  val eyeY = headCy + R * 0.02f
-                  val eyeX = R * 0.33f
-                  val closed = isBlinking || st == State.YAWN || st == State.FALL
-                  val wide = st == State.DRAGGED || st == State.SNEEZE
-
-                  val browY = eyeY - R * 0.30f
-                  c.drawArc(RectF(-eyeX - R * 0.14f, browY - R * 0.05f, -eyeX + R * 0.14f, browY + R * 0.07f),
-                      200f, 130f, false, browPaint)
-                  c.drawArc(RectF(eyeX - R * 0.14f, browY - R * 0.05f, eyeX + R * 0.14f, browY + R * 0.07f),
-                      210f, 130f, false, browPaint)
-
-                  if (st == State.SNEEZE) {
-                      drawSqueezeEye(c, -eyeX, eyeY, R)
-                      drawSqueezeEye(c, eyeX, eyeY, R)
-                  } else if (closed) {
-                      drawClosedEye(c, -eyeX, eyeY, R)
-                      drawClosedEye(c, eyeX, eyeY, R)
-                  } else {
-                      drawDetailedEye(c, -eyeX, eyeY, R, skin.eyeTop, skin.eyeBottom, wide)
-                      drawDetailedEye(c, eyeX, eyeY, R, skin.eyeTop, skin.eyeBottom, wide)
-                  }
-
-                  if (st == State.NOTIFY) {
-                      val a = (sin(t * 12f) * 0.5f + 0.5f) * 190f + 50f
-                      glowPaint.style = Paint.Style.FILL
-                      glowPaint.shader = RadialGradient(
-                          -eyeX, eyeY, R * 0.42f,
-                          intArrayOf(Color.argb(a.toInt().coerceIn(0, 255), 255, 230, 80), Color.TRANSPARENT),
-                          null, Shader.TileMode.CLAMP
-                      )
-                      c.drawCircle(-eyeX, eyeY, R * 0.42f, glowPaint)
-                      glowPaint.shader = RadialGradient(
-                          eyeX, eyeY, R * 0.42f,
-                          intArrayOf(Color.argb(a.toInt().coerceIn(0, 255), 255, 230, 80), Color.TRANSPARENT),
-                          null, Shader.TileMode.CLAMP
-                      )
-                      c.drawCircle(eyeX, eyeY, R * 0.42f, glowPaint)
-                      glowPaint.shader = null
-                      drawStar(c, -eyeX, eyeY, R * 0.11f, sparklePaint)
-                      drawStar(c, eyeX, eyeY, R * 0.11f, sparklePaint)
-                  }
-
-                  c.drawOval(RectF(-R * 0.56f, eyeY + R * 0.13f, -R * 0.30f, eyeY + R * 0.26f), blushPaint)
-                  c.drawOval(RectF(R * 0.30f, eyeY + R * 0.13f, R * 0.56f, eyeY + R * 0.26f), blushPaint)
-                  for (i in 0..1) {
-                      val off = i * R * 0.06f
-                      c.drawLine(-R * 0.49f + off, eyeY + R * 0.16f, -R * 0.45f + off, eyeY + R * 0.23f, blushLinePaint)
-                      c.drawLine(R * 0.35f + off, eyeY + R * 0.16f, R * 0.39f + off, eyeY + R * 0.23f, blushLinePaint)
-                  }
-
-                  c.drawCircle(0f, eyeY + R * 0.15f, R * 0.022f, blushLinePaint)
-                  val mouthY = eyeY + R * 0.26f
+              private fun drawMouth(c: Canvas, st: State, t: Float) {
+                  val mouthY = -50f
                   when (st) {
                       State.YAWN -> {
-                          val mr = RectF(-R * 0.13f, mouthY - R * 0.05f, R * 0.13f, mouthY + R * 0.18f)
-                          c.drawOval(mr, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFC94A65.toInt() })
-                          c.drawOval(mr, outlinePaint)
+                          val r = RectF(-8f, mouthY - 4f, 8f, mouthY + 13f)
+                          c.drawOval(r, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFC94A65.toInt() })
+                          c.drawOval(r, outlinePaint)
                       }
                       State.SNEEZE, State.DRAGGED -> {
-                          c.drawOval(RectF(-R * 0.055f, mouthY - R * 0.02f, R * 0.055f, mouthY + R * 0.09f), outlinePaint)
+                          c.drawOval(RectF(-3.5f, mouthY - 2f, 3.5f, mouthY + 5f), outlinePaint)
                       }
                       State.NOTIFY, State.RUN, State.RUN_WITH_ITEM, State.APPROACH_TARGET, State.INSPECT_CARRY -> {
-                          val mr = RectF(-R * 0.11f, mouthY - R * 0.02f, R * 0.11f, mouthY + R * 0.12f)
-                          c.drawArc(mr, 0f, 180f, true, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFF8A9B.toInt() })
-                          c.drawArc(mr, 0f, 180f, true, outlinePaint)
+                          val r = RectF(-7f, mouthY - 2f, 7f, mouthY + 7f)
+                          c.drawArc(r, 0f, 180f, true, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFF8A9B.toInt() })
+                          c.drawArc(r, 0f, 180f, true, outlinePaint)
                       }
                       else -> {
                           val mp = Path().apply {
-                              moveTo(-R * 0.08f, mouthY)
-                              quadTo(-R * 0.04f, mouthY + R * 0.06f, 0f, mouthY)
-                              quadTo(R * 0.04f, mouthY + R * 0.06f, R * 0.08f, mouthY)
+                              moveTo(-5f, mouthY)
+                              quadTo(-2.5f, mouthY + 4f, 0f, mouthY)
+                              quadTo(2.5f, mouthY + 4f, 5f, mouthY)
                           }
-                          c.drawPath(mp, outlinePaint)
+                          c.drawPath(mp, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                              color = 0xFF331D24.toInt()
+                              style = Paint.Style.STROKE
+                              strokeWidth = 1.6f
+                              strokeCap = Paint.Cap.ROUND
+                          })
                       }
                   }
-
-                  val bangsPath = Path().apply {
-                      moveTo(-headRx * 1.02f, headCy - R * 0.05f)
-                      quadTo(-headRx * 1.06f, headCy - headRy * 1.16f, 0f, headCy - headRy * 1.18f)
-                      quadTo(headRx * 1.06f, headCy - headRy * 1.16f, headRx * 1.02f, headCy - R * 0.05f)
-                      lineTo(headRx * 0.82f, headCy - R * 0.08f)
-                      quadTo(headRx * 0.68f, headCy - R * 0.36f, headRx * 0.44f, headCy - R * 0.20f)
-                      quadTo(headRx * 0.24f, headCy - R * 0.42f, 0f, headCy - R * 0.18f)
-                      quadTo(-headRx * 0.24f, headCy - R * 0.42f, -headRx * 0.44f, headCy - R * 0.20f)
-                      quadTo(-headRx * 0.68f, headCy - R * 0.36f, -headRx * 0.82f, headCy - R * 0.08f)
-                      close()
-                  }
-                  c.drawPath(bangsPath, hairMainPaint)
-                  c.save()
-                  c.clipPath(bangsPath)
-                  c.drawOval(
-                      RectF(-headRx * 0.9f, headCy - headRy * 1.15f, headRx * 0.9f, headCy - headRy * 0.55f),
-                      hairLightPaint
-                  )
-                  val shinePath = Path().apply {
-                      moveTo(-headRx * 0.65f, headCy - R * 0.38f)
-                      quadTo(0f, headCy - R * 0.54f, headRx * 0.65f, headCy - R * 0.38f)
-                  }
-                  c.drawPath(shinePath, Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                      color = 0x88FFFFFF.toInt()
-                      style = Paint.Style.STROKE
-                      strokeWidth = R * 0.11f
-                      strokeCap = Paint.Cap.ROUND
-                  })
-                  c.restore()
-                  c.drawPath(bangsPath, outlinePaint)
-
-                  val leftLock = Path().apply {
-                      moveTo(-headRx * 0.98f, headCy - R * 0.18f)
-                      quadTo(-headRx * 1.16f, headCy + R * 0.25f, -headRx * 0.90f, headCy + R * 0.62f)
-                      quadTo(-headRx * 0.75f, headCy + R * 0.25f, -headRx * 0.78f, headCy - R * 0.10f)
-                      close()
-                  }
-                  val rightLock = Path().apply {
-                      moveTo(headRx * 0.98f, headCy - R * 0.18f)
-                      quadTo(headRx * 1.16f, headCy + R * 0.25f, headRx * 0.90f, headCy + R * 0.62f)
-                      quadTo(headRx * 0.75f, headCy + R * 0.25f, headRx * 0.78f, headCy - R * 0.10f)
-                      close()
-                  }
-                  c.drawPath(leftLock, hairMainPaint)
-                  c.drawPath(leftLock, thinOutline)
-                  c.drawPath(rightLock, hairMainPaint)
-                  c.drawPath(rightLock, thinOutline)
-
-                  // Ахоге с жёстким ограничением длины
-                  val ahogeLen = R * 0.55f
-                  val ahogeAngle = ahogeAng.coerceIn(-0.5f, 0.5f)
-                  val ahogeEndX = sin(ahogeAngle) * ahogeLen
-                  val ahogeEndY = headCy - headRy * 1.12f - cos(ahogeAngle) * ahogeLen
-                  val ahogePath = Path().apply {
-                      moveTo(0f, headCy - headRy * 1.12f)
-                      quadTo(ahogeEndX * 0.4f, ahogeEndY - R * 0.1f, ahogeEndX, ahogeEndY)
-                  }
-                  c.drawPath(ahogePath, Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                      color = skin.hairMain
-                      style = Paint.Style.STROKE
-                      strokeWidth = 4.5f * density
-                      strokeCap = Paint.Cap.ROUND
-                  })
-                  c.drawPath(ahogePath, thinOutline)
-
-                  c.save()
-                  c.rotate(tailAngL * 6f, -R * 0.96f, headCy - R * 0.28f)
-                  drawRibbonBow(c, -R * 0.98f + tailSwing * 0.15f, headCy - R * 0.28f, R * 0.20f, skin.ribbon)
-                  c.restore()
-                  c.save()
-                  c.rotate(tailAngR * 6f, R * 0.96f, headCy - R * 0.28f)
-                  drawRibbonBow(c, R * 0.98f + tailSwing * 0.15f, headCy - R * 0.28f, R * 0.20f, skin.ribbon)
-                  c.restore()
-              }
-
-              private fun drawLeg(c: Canvas, x: Float, top: Float, bottom: Float, R: Float) {
-                  c.drawRoundRect(RectF(x - R * 0.12f, top, x + R * 0.12f, bottom - R * 0.25f),
-                      R * 0.08f, R * 0.08f, skinPaint)
-                  c.drawRoundRect(RectF(x - R * 0.12f, top, x + R * 0.12f, bottom - R * 0.25f),
-                      R * 0.08f, R * 0.08f, outlinePaint)
-                  c.drawRoundRect(RectF(x - R * 0.125f, bottom - R * 0.48f, x + R * 0.125f, bottom),
-                      R * 0.07f, R * 0.07f, sockPaint)
-                  c.drawRoundRect(RectF(x - R * 0.125f, bottom - R * 0.48f, x + R * 0.125f, bottom - R * 0.40f),
-                      R * 0.03f, R * 0.03f, sockBandPaint)
-                  c.drawRoundRect(RectF(x - R * 0.125f, bottom - R * 0.48f, x + R * 0.125f, bottom),
-                      R * 0.07f, R * 0.07f, outlinePaint)
-                  c.drawOval(RectF(x - R * 0.17f, bottom - R * 0.04f, x + R * 0.24f, bottom + R * 0.15f), shoePaint)
-                  c.drawOval(RectF(x - R * 0.17f, bottom - R * 0.04f, x + R * 0.24f, bottom + R * 0.15f), outlinePaint)
-                  c.drawOval(RectF(x - R * 0.04f, bottom + R * 0.01f, x + R * 0.12f, bottom + R * 0.06f), whitePaint)
-              }
-
-              private fun drawArm(c: Canvas, x1: Float, y1: Float, x2: Float, y2: Float, R: Float) {
-                  val mx = (x1 + x2) / 2f
-                  val my = (y1 + y2) / 2f
-                  c.drawLine(x1, y1, mx, my, Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                      color = Color.WHITE
-                      style = Paint.Style.STROKE
-                      strokeWidth = R * 0.24f
-                      strokeCap = Paint.Cap.ROUND
-                  })
-                  c.drawLine(x1, y1, mx, my, outlinePaint)
-                  c.drawLine(mx, my, x2, y2, Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                      color = 0xFFFFE8D6.toInt()
-                      style = Paint.Style.STROKE
-                      strokeWidth = R * 0.15f
-                      strokeCap = Paint.Cap.ROUND
-                  })
-                  c.drawCircle(x2, y2, R * 0.11f, skinPaint)
-                  c.drawCircle(x2, y2, R * 0.11f, outlinePaint)
-              }
-
-              private fun drawRibbonBow(c: Canvas, cx: Float, cy: Float, size: Float, color: Int) {
-                  val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color }
-                  val left = Path().apply {
-                      moveTo(cx, cy)
-                      quadTo(cx - size * 1.1f, cy - size * 0.75f, cx - size, cy)
-                      quadTo(cx - size * 1.1f, cy + size * 0.75f, cx, cy)
-                      close()
-                  }
-                  val right = Path().apply {
-                      moveTo(cx, cy)
-                      quadTo(cx + size * 1.1f, cy - size * 0.75f, cx + size, cy)
-                      quadTo(cx + size * 1.1f, cy + size * 0.75f, cx, cy)
-                      close()
-                  }
-                  c.drawPath(left, p); c.drawPath(left, thinOutline)
-                  c.drawPath(right, p); c.drawPath(right, thinOutline)
-                  c.drawCircle(cx, cy, size * 0.30f, p)
-                  c.drawCircle(cx, cy, size * 0.30f, thinOutline)
-                  c.drawCircle(cx - size * 0.08f, cy - size * 0.08f, size * 0.08f, whitePaint)
-              }
-
-              private fun drawDetailedEye(c: Canvas, cx: Float, cy: Float, R: Float, topColor: Int, bottomColor: Int, wide: Boolean) {
-                  val w = R * (if (wide) 0.36f else 0.28f)
-                  val h = R * (if (wide) 0.46f else 0.38f)
-                  val rect = RectF(cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2)
-
-                  c.drawOval(rect, eyeWhitePaint)
-                  c.save()
-                  c.clipPath(Path().apply { addOval(rect, Path.Direction.CW) })
-                  c.drawRect(cx - w, cy - h, cx + w, cy - h * 0.18f, eyeShadowPaint)
-                  c.restore()
-
-                  val irisRect = RectF(cx - w * 0.42f, cy - h * 0.40f, cx + w * 0.42f, cy + h * 0.42f)
-                  val irisPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-                  irisPaint.shader = LinearGradient(
-                      0f, irisRect.top, 0f, irisRect.bottom,
-                      intArrayOf(topColor, bottomColor),
-                      null, Shader.TileMode.CLAMP
-                  )
-                  c.drawOval(irisRect, irisPaint)
-                  c.drawOval(RectF(cx - w * 0.20f, cy - h * 0.20f, cx + w * 0.20f, cy + h * 0.22f), pupilPaint)
-                  c.drawArc(RectF(cx - w * 0.34f, cy - h * 0.10f, cx + w * 0.34f, cy + h * 0.40f),
-                      20f, 140f, false, Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                          color = 0xCCFFFFFF.toInt()
-                          style = Paint.Style.STROKE
-                          strokeWidth = 2f * density
-                          strokeCap = Paint.Cap.ROUND
-                      })
-                  c.drawCircle(cx - w * 0.16f, cy - h * 0.18f, w * 0.20f, whitePaint)
-                  c.drawCircle(cx + w * 0.18f, cy + h * 0.18f, w * 0.10f, whitePaint)
-                  c.drawCircle(cx + w * 0.12f, cy - h * 0.24f, w * 0.07f, whitePaint)
-
-                  c.drawOval(rect, outlinePaint)
-                  val lashRect = RectF(cx - w * 0.62f, cy - h * 0.62f, cx + w * 0.62f, cy + h * 0.12f)
-                  c.drawArc(lashRect, 200f, 145f, false, lashPaint)
-                  c.drawLine(
-                      cx - (if (cx < 0) -1 else 1) * w * 0.48f, cy - h * 0.28f,
-                      cx - (if (cx < 0) -1 else 1) * w * 0.68f, cy - h * 0.42f,
-                      lashPaint
-                  )
-                  c.drawArc(RectF(cx - w * 0.52f, cy - h * 0.72f, cx + w * 0.52f, cy - h * 0.05f),
-                      205f, 130f, false, thinOutline)
-              }
-
-              private fun drawClosedEye(c: Canvas, cx: Float, cy: Float, R: Float) {
-                  val w = R * 0.19f
-                  c.drawArc(RectF(cx - w, cy - w * 0.22f, cx + w, cy + w * 0.42f),
-                      195f, 150f, false, lashPaint)
-                  c.drawLine(
-                      cx + (if (cx < 0) -1 else 1) * w * 0.92f, cy + w * 0.12f,
-                      cx + (if (cx < 0) -1 else 1) * w * 1.18f, cy - w * 0.05f,
-                      lashPaint
-                  )
-              }
-
-              private fun drawSqueezeEye(c: Canvas, cx: Float, cy: Float, R: Float) {
-                  val s = R * 0.12f
-                  val p = Path()
-                  if (cx < 0) {
-                      p.moveTo(cx - s, cy - s); p.lineTo(cx + s, cy); p.lineTo(cx - s, cy + s)
-                  } else {
-                      p.moveTo(cx + s, cy - s); p.lineTo(cx - s, cy); p.lineTo(cx + s, cy + s)
-                  }
-                  c.drawPath(p, lashPaint)
               }
 
               private fun drawStar(c: Canvas, cx: Float, cy: Float, r: Float, paint: Paint) {
@@ -1960,13 +2118,23 @@ jobs:
               }
 
               private fun drawBubble(c: Canvas, x: Float, y: Float, text: String) {
-                  val w = (text.length * 9f + 18f) * density
-                  val h = 23f * density
+                  val w = (text.length * 6.2f + 16f)
+                  val h = 20f
                   val rect = RectF(x - w / 2, y - h / 2, x + w / 2, y + h / 2)
-                  c.drawRoundRect(rect, 11f * density, 11f * density, bubblePaint)
-                  c.drawRoundRect(rect, 11f * density, 11f * density, outlinePaint)
-                  val fm = bubbleTextPaint.fontMetrics
-                  c.drawText(text, x, y - (fm.ascent + fm.descent) / 2f, bubbleTextPaint)
+                  c.drawRoundRect(rect, 10f, 10f, bubblePaint)
+                  c.drawRoundRect(rect, 10f, 10f, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                      color = 0xFF331D24.toInt()
+                      style = Paint.Style.STROKE
+                      strokeWidth = 1.8f
+                  })
+                  val tp = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                      color = 0xFF3A2018.toInt()
+                      textSize = 10f
+                      typeface = Typeface.DEFAULT_BOLD
+                      textAlign = Paint.Align.CENTER
+                  }
+                  val fm = tp.fontMetrics
+                  c.drawText(text, x, y - (fm.ascent + fm.descent) / 2f, tp)
               }
 
               override fun onAttachedToWindow() {
@@ -1997,10 +2165,6 @@ jobs:
               private var handleView: PetHandleView? = null
               private var handleParams: WindowManager.LayoutParams? = null
 
-              private var mediaProjection: MediaProjection? = null
-              private var imageReader: ImageReader? = null
-              private val pendingCapture = AtomicReference<((Bitmap) -> Unit)?>(null)
-
               private val density get() = resources.displayMetrics.density
               private var handleSize = 0
 
@@ -2009,86 +2173,23 @@ jobs:
                   isRunning = true
                   wm = getSystemService(WINDOW_SERVICE) as WindowManager
                   createChannel()
-                  handleSize = (80 * density).toInt()
+                  handleSize = (78 * density).toInt()
               }
 
-              @Suppress("DEPRECATION")
               override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-                  val code = intent?.getIntExtra("code", 0) ?: 0
-                  val data: Intent? = if (intent != null) {
-                      if (Build.VERSION.SDK_INT >= 33) intent.getParcelableExtra("data", Intent::class.java)
-                      else intent.getParcelableExtra("data")
-                  } else null
-
-                  val fgsType = when {
-                      data != null && Build.VERSION.SDK_INT >= 34 ->
-                          ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE or ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION
-                      data != null && Build.VERSION.SDK_INT >= 29 ->
-                          ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION
-                      data == null && Build.VERSION.SDK_INT >= 34 ->
-                          ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
-                      else -> 0
-                  }
-                  ServiceCompat.startForeground(this, NOTIF_ID, buildNotification(), fgsType)
+                  ServiceCompat.startForeground(this, NOTIF_ID, buildNotification(),
+                      if (Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0)
 
                   when (intent?.action) {
                       ACTION_RELOAD_SKIN -> {
                           val idx = getSharedPreferences(Skins.PREFS, MODE_PRIVATE).getInt(Skins.KEY_SKIN, 0)
-                          renderView?.setSkin(idx)
+                          renderView?.skinIndex = idx
                       }
                       ACTION_START -> {
-                          if (data != null && mediaProjection == null) {
-                              val mpm = getSystemService(MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
-                              mediaProjection = mpm.getMediaProjection(code, data)
-                              startCapture()
-                          }
                           if (renderView == null) attachOverlay()
                       }
                   }
                   return START_STICKY
-              }
-
-              private fun startCapture() {
-                  val dm = resources.displayMetrics
-                  val w = dm.widthPixels
-                  val h = dm.heightPixels
-
-                  imageReader = ImageReader.newInstance(w, h, PixelFormat.RGBA_8888, 2)
-                  mediaProjection?.registerCallback(object : MediaProjection.Callback() {
-                      override fun onStop() {
-                          mediaProjection = null
-                      }
-                  }, Handler(Looper.getMainLooper()))
-
-                  mediaProjection?.createVirtualDisplay(
-                      "pet_capture", w, h, dm.densityDpi,
-                      DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
-                      imageReader?.surface, null, Handler(Looper.getMainLooper())
-                  )
-
-                  imageReader?.setOnImageAvailableListener({ reader ->
-                      val image = reader.acquireLatestImage() ?: return@setOnImageAvailableListener
-                      try {
-                          val callback = pendingCapture.getAndSet(null)
-                          if (callback != null) {
-                              val plane = image.planes[0]
-                              val buffer = plane.buffer
-                              val pixelStride = plane.pixelStride
-                              val rowStride = plane.rowStride
-                              val rowPadding = rowStride - pixelStride * image.width
-                              val bmp = Bitmap.createBitmap(
-                                  image.width + rowPadding / pixelStride,
-                                  image.height, Bitmap.Config.ARGB_8888
-                              )
-                              bmp.copyPixelsFromBuffer(buffer)
-                              val cropped = Bitmap.createBitmap(bmp, 0, 0, image.width, image.height)
-                              Handler(Looper.getMainLooper()).post { callback(cropped) }
-                          }
-                      } catch (_: Exception) {
-                      } finally {
-                          image.close()
-                      }
-                  }, Handler(Looper.getMainLooper()))
               }
 
               private fun attachOverlay() {
@@ -2106,9 +2207,6 @@ jobs:
                   val skinIdx = getSharedPreferences(Skins.PREFS, MODE_PRIVATE).getInt(Skins.KEY_SKIN, 0)
                   val rv = PetRenderView(this).apply {
                       skinIndex = skinIdx
-                      frameRequester = { cb ->
-                          pendingCapture.set(cb)
-                      }
                   }
                   renderView = rv
                   wm.addView(rv, renderParams)
@@ -2157,7 +2255,7 @@ jobs:
               private fun buildNotification(): Notification {
                   return NotificationCompat.Builder(this, CHANNEL_ID)
                       .setContentTitle("Аниме Тян активна 🌸")
-                      .setContentText("Физика • Захват реальных иконок • Уведомления")
+                      .setContentText("Премиум чиби • Реальные иконки • Физика")
                       .setSmallIcon(android.R.drawable.ic_menu_compass)
                       .setOngoing(true)
                       .build()
@@ -2171,8 +2269,6 @@ jobs:
                   PetReactor.onNotification = null
                   renderView?.let { runCatching { wm.removeView(it) } }
                   handleView?.let { runCatching { wm.removeView(it) } }
-                  mediaProjection?.stop()
-                  imageReader?.close()
               }
           }
           EOF
@@ -2190,5 +2286,5 @@ jobs:
         run: |
           gh release create "v${{ github.run_number }}" \
             app/build/outputs/apk/debug/app-debug.apk \
-            --title "Anime Pet v6 build ${{ github.run_number }}" \
-            --notes "Fixed hair, real icon interaction, improved visuals and physics"
+            --title "Anime Pet v7 build ${{ github.run_number }}" \
+            --notes "Premium layered chibi, real app icon grab via PackageManager, fixed ahoge, physics"
