@@ -1,7 +1,7 @@
 name: Build APK
 on:
   push:
-    branches: [ "**" ]
+    branches: [ main ]
   workflow_dispatch:
 
 permissions:
@@ -105,7 +105,7 @@ jobs:
               </queries>
 
               <application
-                  android:label="Block Pet"
+                  android:label="Anime Pet"
                   android:icon="@mipmap/ic_launcher"
                   android:roundIcon="@mipmap/ic_launcher_round"
                   android:theme="@style/Theme.AppCompat.Light.NoActionBar">
@@ -126,7 +126,7 @@ jobs:
                   <service
                       android:name=".NotificationListener"
                       android:exported="true"
-                      android:label="Block Pet Listener"
+                      android:label="Anime Pet Listener"
                       android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
                       <intent-filter>
                           <action android:name="android.service.notification.NotificationListenerService"/>
@@ -135,7 +135,7 @@ jobs:
                   <service
                       android:name=".PetAccessibilityService"
                       android:exported="true"
-                      android:label="Block Pet Item Pickup"
+                      android:label="Anime Pet Smart Grab"
                       android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
                       <intent-filter>
                           <action android:name="android.accessibilityservice.AccessibilityService"/>
@@ -197,33 +197,64 @@ jobs:
           cat > app/src/main/res/drawable/ic_launcher_foreground.xml << 'EOF'
           <?xml version="1.0" encoding="utf-8"?>
           <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              xmlns:aapt="http://schemas.android.com/aapt"
               android:width="108dp"
               android:height="108dp"
               android:viewportWidth="108"
               android:viewportHeight="108">
-              <!-- Original pixel-art companion: emerald block with a friendly mob face -->
-              <path android:pathData="M54,12 L86,30 L86,76 L54,96 L22,76 L22,30 Z"
-                  android:fillColor="#FF123D32"/>
-              <path android:pathData="M54,12 L86,30 L54,49 L22,30 Z"
-                  android:fillColor="#FF70E6A4"/>
-              <path android:pathData="M22,30 L54,49 L54,96 L22,76 Z"
-                  android:fillColor="#FF16845D"/>
-              <path android:pathData="M54,49 L86,30 L86,76 L54,96 Z"
-                  android:fillColor="#FF20B879"/>
-              <path android:pathData="M32,53 L44,53 L44,65 L32,65 Z"
-                  android:fillColor="#FF08251F"/>
-              <path android:pathData="M64,53 L76,53 L76,65 L64,65 Z"
-                  android:fillColor="#FF08251F"/>
-              <path android:pathData="M44,69 L64,69 L64,77 L70,77 L70,85 L38,85 L38,77 L44,77 Z"
-                  android:fillColor="#FF08251F"/>
-              <path android:pathData="M27,34 L48,47 L48,53 L27,41 Z"
-                  android:fillColor="#88FFFFFF"/>
-              <path android:pathData="M59,49 L81,36 L81,42 L59,55 Z"
-                  android:fillColor="#55FFFFFF"/>
-              <path android:pathData="M54,12 L86,30 L86,76 L54,96 L22,76 L22,30 Z"
-                  android:strokeColor="#FFD5FFE8"
-                  android:strokeWidth="2"
-                  android:fillColor="#00000000"/>
+              <!-- Back hair -->
+              <path android:pathData="M28,52 C24,32 34,20 54,20 C74,20 84,32 80,52 C84,66 80,82 72,88 L36,88 C28,82 24,66 28,52 Z"
+                  android:fillColor="#FF6B9D"/>
+              <!-- Twin tails -->
+              <path android:pathData="M28,42 C16,44 14,62 20,78 C24,86 30,86 32,80 C28,66 30,52 34,46 Z"
+                  android:fillColor="#FF4D8B"/>
+              <path android:pathData="M80,42 C92,44 94,62 88,78 C84,86 78,86 76,80 C80,66 78,52 74,46 Z"
+                  android:fillColor="#FF4D8B"/>
+              <!-- Face -->
+              <path android:pathData="M36,50 C36,38 44,32 54,32 C64,32 72,38 72,50 C72,64 64,74 54,74 C44,74 36,64 36,50 Z"
+                  android:fillColor="#FFF0E0"/>
+              <!-- Bangs -->
+              <path android:pathData="M32,50 C32,32 42,24 54,24 C66,24 76,32 76,50 L68,48 C66,40 62,38 58,44 C54,38 50,38 46,44 C42,38 38,40 36,48 Z"
+                  android:fillColor="#FF8AB8"/>
+              <!-- Left eye -->
+              <path android:pathData="M42,52 m-5.5,0 a5.5,6.5 0,1 1,11 0 a5.5,6.5 0,1 1,-11 0"
+                  android:fillColor="#FFFFFFFF"/>
+              <path android:pathData="M42,52 m-3.6,0 a3.6,4.6 0,1 1,7.2 0 a3.6,4.6 0,1 1,-7.2 0"
+                  android:fillColor="#FF4D88"/>
+              <path android:pathData="M42,52 m-1.8,0 a1.8,2.3 0,1 1,3.6 0 a1.8,2.3 0,1 1,-3.6 0"
+                  android:fillColor="#FF180C16"/>
+              <path android:pathData="M40.2,49.5 m-1.2,0 a1.2,1.2 0,1 1,2.4 0 a1.2,1.2 0,1 1,-2.4 0"
+                  android:fillColor="#FFFFFFFF"/>
+              <!-- Right eye -->
+              <path android:pathData="M66,52 m-5.5,0 a5.5,6.5 0,1 1,11 0 a5.5,6.5 0,1 1,-11 0"
+                  android:fillColor="#FFFFFFFF"/>
+              <path android:pathData="M66,52 m-3.6,0 a3.6,4.6 0,1 1,7.2 0 a3.6,4.6 0,1 1,-7.2 0"
+                  android:fillColor="#FF4D88"/>
+              <path android:pathData="M66,52 m-1.8,0 a1.8,2.3 0,1 1,3.6 0 a1.8,2.3 0,1 1,-3.6 0"
+                  android:fillColor="#FF180C16"/>
+              <path android:pathData="M64.2,49.5 m-1.2,0 a1.2,1.2 0,1 1,2.4 0 a1.2,1.2 0,1 1,-2.4 0"
+                  android:fillColor="#FFFFFFFF"/>
+              <!-- Blush -->
+              <path android:pathData="M39,59 m-3,0 a3,1.8 0,1 1,6 0 a3,1.8 0,1 1,-6 0"
+                  android:fillColor="#66FF5C85"/>
+              <path android:pathData="M69,59 m-3,0 a3,1.8 0,1 1,6 0 a3,1.8 0,1 1,-6 0"
+                  android:fillColor="#66FF5C85"/>
+              <!-- Smile -->
+              <path android:pathData="M51,63 Q54,66 57,63"
+                  android:strokeColor="#FF3A2024" android:strokeWidth="1.6"
+                  android:strokeLineCap="round" android:fillColor="#00000000"/>
+              <!-- Ribbon bow -->
+              <path android:pathData="M54,28 L44,22 L44,34 Z"
+                  android:fillColor="#FFFF2E73"/>
+              <path android:pathData="M54,28 L64,22 L64,34 Z"
+                  android:fillColor="#FFFF2E73"/>
+              <path android:pathData="M54,28 m-3,0 a3,3 0,1 1,6 0 a3,3 0,1 1,-6 0"
+                  android:fillColor="#FFFFD6EC"/>
+              <!-- Sparkles -->
+              <path android:pathData="M22,24 L24,30 L30,32 L24,34 L22,40 L20,34 L14,32 L20,30 Z"
+                  android:fillColor="#FFFFF59D"/>
+              <path android:pathData="M86,66 L87.5,70 L91.5,71.5 L87.5,73 L86,77 L84.5,73 L80.5,71.5 L84.5,70 Z"
+                  android:fillColor="#FFFFF59D"/>
           </vector>
           EOF
 
@@ -239,7 +270,7 @@ jobs:
 
           cat > app/src/main/res/values/strings.xml << 'EOF'
           <resources>
-              <string name="app_name">Block Pet</string>
+              <string name="app_name">Anime Pet</string>
               <string name="acc_desc">Allows the pet to see real app icons and text on screen for visual interaction</string>
           </resources>
           EOF
@@ -1252,21 +1283,6 @@ jobs:
                   }, shine2)
                   c.restore()
 
-                  // Fine strand highlights add depth and a more premium material finish.
-                  val strandPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                      color = 0x66FFFFFF
-                      style = Paint.Style.STROKE
-                      strokeWidth = R * 0.022f
-                      strokeCap = Paint.Cap.ROUND
-                  }
-                  c.drawPath(Path().apply {
-                      moveTo(-0.61f * R, -0.58f * R)
-                      quadTo(-0.67f * R, -0.20f * R, -0.55f * R, 0.02f * R)
-                  }, strandPaint)
-                  c.drawPath(Path().apply {
-                      moveTo(0.61f * R, -0.58f * R)
-                      quadTo(0.67f * R, -0.20f * R, 0.55f * R, 0.02f * R)
-                  }, strandPaint)
                   c.drawPath(bangs, outline)
                   c.drawPath(lockL, thinOutline)
                   c.drawPath(lockR, thinOutline)
@@ -1732,7 +1748,7 @@ jobs:
                   textSize = 18f
                   setTextColor(Color.WHITE)
                   gravity = Gravity.CENTER
-                  typeface = Typeface.create("monospace", Typeface.BOLD)
+                  typeface = Typeface.create("sans-serif-black", Typeface.BOLD)
                   background = GradientDrawable().apply {
                       orientation = GradientDrawable.Orientation.LEFT_RIGHT
                       colors = intArrayOf(gradStart, gradEnd)
@@ -1811,15 +1827,15 @@ jobs:
                       setPadding(dp(18), dp(18), dp(18), dp(16))
                   }
                   titleCard.addView(TextView(this).apply {
-                      text = "⛏  BLOCK PET  ⛏"
+                      text = "✨  ANIME PET  ✨"
                       textSize = 24f
                       setTextColor(Color.WHITE)
-                      typeface = Typeface.create("monospace", Typeface.BOLD)
+                      typeface = Typeface.create("sans-serif-black", Typeface.BOLD)
                       gravity = Gravity.CENTER
                       setShadowLayer(4f, 0f, 2f, 0x66000000)
                   })
                   titleCard.addView(TextView(this).apply {
-                      text = "A LITTLE MOB FOR YOUR HOME SCREEN"
+                      text = "LIVE CHIBI COMPANION • REAL APP ICONS • PHYSICS"
                       textSize = 10.5f
                       setTextColor(0xFFFFE4F2.toInt())
                       typeface = Typeface.DEFAULT_BOLD
@@ -1852,7 +1868,7 @@ jobs:
                   previewCard.addView(effectLabel)
 
                   previewCard.addView(TextView(this).apply {
-                      text = "🧱  SKIN SELECT"
+                      text = "🎀  CHARACTER SKIN"
                       textSize = 12.5f
                       setTextColor(0xFFFFB7E0.toInt())
                       typeface = Typeface.DEFAULT_BOLD
@@ -1900,32 +1916,32 @@ jobs:
                       background = glassCard()
                       setPadding(dp(16), dp(16), dp(16), dp(16))
                   }
-                  startBtnView = bigButton("▶   SPAWN PET", 0xFFFF5FA2.toInt(), 0xFF7B4DFF.toInt())
+                  startBtnView = bigButton("🚀   LAUNCH COMPANION", 0xFFFF5FA2.toInt(), 0xFF7B4DFF.toInt())
                   startBtnView.setOnClickListener {
                       if (!Settings.canDrawOverlays(this@MainActivity)) {
                           startActivity(Intent(
                               Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
                               Uri.parse("package:$packageName")
                           ))
-                          Toast.makeText(this@MainActivity, "Enable Display over other apps, then tap SPAWN", Toast.LENGTH_LONG).show()
+                          Toast.makeText(this@MainActivity, "Turn on Display over other apps, then tap LAUNCH", Toast.LENGTH_LONG).show()
                       } else {
                           startForegroundService(Intent(this@MainActivity, OverlayService::class.java).apply {
                               action = OverlayService.ACTION_START
                           })
-                          statusText.text = "Your pet has spawned! Minimize the app."
-                          Toast.makeText(this@MainActivity, "Pet spawned!", Toast.LENGTH_SHORT).show()
+                          statusText.text = "Companion is live! Minimize app 🌸"
+                          Toast.makeText(this@MainActivity, "Companion launched!", Toast.LENGTH_SHORT).show()
                       }
                   }
                   controlsCard.addView(startBtnView)
                   controlsCard.addView(Space(this).apply { layoutParams = LinearLayout.LayoutParams(1, dp(10)) })
 
-                  stopBtnView = bigButton("■   DESPAWN PET", 0xFFFF416C.toInt(), 0xFF9B1B30.toInt()).apply {
+                  stopBtnView = bigButton("⏹   STOP COMPANION", 0xFFFF416C.toInt(), 0xFF9B1B30.toInt()).apply {
                       setPadding(dp(18), dp(14), dp(18), dp(14))
                       textSize = 16f
                   }
                   stopBtnView.setOnClickListener {
                       stopService(Intent(this@MainActivity, OverlayService::class.java))
-                      statusText.text = "Pet despawned."
+                      statusText.text = "Companion stopped."
                   }
                   controlsCard.addView(stopBtnView)
                   controlsCard.addView(Space(this).apply { layoutParams = LinearLayout.LayoutParams(1, dp(10)) })
@@ -1945,7 +1961,7 @@ jobs:
                       setPadding(dp(14), dp(14), dp(14), dp(14))
                   }
                   permCard.addView(TextView(this).apply {
-                      text = "⚙  WORLD SETTINGS"
+                      text = "⚙️  PERMISSIONS & ACCESS"
                       textSize = 12.5f
                       setTextColor(0xFFFFB7E0.toInt())
                       typeface = Typeface.DEFAULT_BOLD
@@ -1955,7 +1971,7 @@ jobs:
 
                   permOverlayStatus = TextView(this)
                   val rowOverlay = makePermRow(
-                      "Display Overlay", "Let your pet roam above other apps",
+                      "Display Overlay", "Draw character on top of other apps",
                       permOverlayStatus
                   ) {
                       startActivity(Intent(
@@ -1968,10 +1984,10 @@ jobs:
 
                   permAccStatus = TextView(this)
                   val rowAcc = makePermRow(
-                      "Item Pickup", "Let your pet collect app icons",
+                      "Smart Icon Grab", "Accessibility — pet sees real app icons",
                       permAccStatus
                   ) {
-                      Toast.makeText(this@MainActivity, "Enable: Block Pet Item Pickup", Toast.LENGTH_LONG).show()
+                      Toast.makeText(this@MainActivity, "Enable: Anime Pet Smart Grab", Toast.LENGTH_LONG).show()
                       startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
                   }
                   permCard.addView(rowAcc)
@@ -1979,7 +1995,7 @@ jobs:
 
                   permNotifStatus = TextView(this)
                   val rowNotif = makePermRow(
-                      "Notifications", "React to incoming messages",
+                      "Notifications", "Eye glow + wave on incoming alerts",
                       permNotifStatus
                   ) {
                       startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
@@ -2440,32 +2456,4 @@ jobs:
 
                       State.APPROACH_TARGET -> {
                           val dx = grabTargetX - petX
-                          val dy = grabTargetY - petY
-                          val dist = hypot(dx.toDouble(), dy.toDouble()).toFloat()
-                          if (dist > 14f * density && stateTime < stateDuration) {
-                              facingRight = dx >= 0
-                              tiltAngle = (if (facingRight) 9f else -9f)
-                              val step = 230f * density * dt
-                              petX = (petX + (dx / dist) * step).coerceIn(petR * 1.4f, width - petR * 1.4f)
-                              petY = (petY + (dy / dist) * step).coerceIn(petR * 1.9f, height - petR * 1.5f)
-                              vx = (dx / dist) * 230f
-                          } else {
-                              enterState(State.GRAB_TARGET, 0.4f)
-                          }
-                      }
-
-                      State.GRAB_TARGET -> {
-                          if (stateTime >= stateDuration) {
-                              enterState(State.INSPECT_CARRY, 1.9f)
-                              spawnSparkles(grabTargetX, grabTargetY, 6)
-                          }
-                      }
-
-                      State.INSPECT_CARRY -> {
-                          if (stateTime >= stateDuration) {
-                              enterState(State.RUN_WITH_ITEM, 2.2f)
-                              vx = (if (facingRight) 1 else -1) * 120f * density
-                          }
-                      }
-
-                      State.RU
+                          val dy = grabTarge
