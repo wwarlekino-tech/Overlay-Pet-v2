@@ -825,13 +825,19 @@ jobs:
               ) {
                   // Уникальные пропорции лица и рост по скину
                   val hs = skin.heightScale
-                  val (faceWMul, faceHMul, eyeWMul, eyeHMul, eyeYOff, cheekRound) = when (skin.effect) {
+                  val faceParams = when (skin.effect) {
                       SkinEffect.SAKURA -> floatArrayOf(0.72f, 0.60f, 0.30f, 0.34f, 0.07f, 1.08f) // круглое милое
                       SkinEffect.OCEAN  -> floatArrayOf(0.64f, 0.66f, 0.25f, 0.37f, 0.05f, 0.92f) // уже, длиннее
                       SkinEffect.FOREST -> floatArrayOf(0.68f, 0.62f, 0.26f, 0.30f, 0.08f, 1.00f) // мягкий овал
                       SkinEffect.LUNAR  -> floatArrayOf(0.62f, 0.68f, 0.23f, 0.39f, 0.04f, 0.88f) // элегантное узкое
                       SkinEffect.SUNSET -> floatArrayOf(0.74f, 0.58f, 0.32f, 0.31f, 0.10f, 1.12f) // пухлое
                   }
+                  val faceWMul = faceParams[0]
+                  val faceHMul = faceParams[1]
+                  val eyeWMul = faceParams[2]
+                  val eyeHMul = faceParams[3]
+                  val eyeYOff = faceParams[4]
+                  val cheekRound = faceParams[5]
                   val outline = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                       color = 0xFF2A141A.toInt()
                       style = Paint.Style.STROKE
