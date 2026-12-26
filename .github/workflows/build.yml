@@ -31,6 +31,11 @@ jobs:
       - name: Generate project
         run: |
           mkdir -p app/src/main/java/com/example/overlaypet
+          mkdir -p app/src/main/res/drawable
+          mkdir -p app/src/main/res/mipmap-anydpi-v26
+          mkdir -p app/src/main/res/xml
+          mkdir -p app/src/main/res/values
+
           cat > gradle.properties << 'EOF'
           org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
           android.useAndroidX=true
@@ -67,8 +72,8 @@ jobs:
                   applicationId "com.example.overlaypet"
                   minSdk 26
                   targetSdk 34
-                  versionCode 12
-                  versionName "10.0"
+                  versionCode 13
+                  versionName "11.0"
               }
               buildTypes { release { minifyEnabled false } }
               compileOptions {
@@ -82,6 +87,7 @@ jobs:
               implementation 'androidx.core:core-ktx:1.12.0'
           }
           EOF
+
           cat > app/src/main/AndroidManifest.xml << 'EOF'
           <?xml version="1.0" encoding="utf-8"?>
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
@@ -100,7 +106,8 @@ jobs:
 
               <application
                   android:label="Anime Pet"
-                  android:icon="@android:drawable/ic_menu_compass"
+                  android:icon="@mipmap/ic_launcher"
+                  android:roundIcon="@mipmap/ic_launcher_round"
                   android:theme="@style/Theme.AppCompat.Light.NoActionBar">
                   <activity android:name=".MainActivity" android:exported="true">
                       <intent-filter>
@@ -140,7 +147,117 @@ jobs:
               </application>
           </manifest>
           EOF
-          mkdir -p app/src/main/res/xml
+
+          # --- Premium adaptive launcher icon ---
+          cat > app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml << 'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@drawable/ic_launcher_background"/>
+              <foreground android:drawable="@drawable/ic_launcher_foreground"/>
+          </adaptive-icon>
+          EOF
+
+          cat > app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml << 'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@drawable/ic_launcher_background"/>
+              <foreground android:drawable="@drawable/ic_launcher_foreground"/>
+          </adaptive-icon>
+          EOF
+
+          cat > app/src/main/res/drawable/ic_launcher_background.xml << 'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              xmlns:aapt="http://schemas.android.com/aapt"
+              android:width="108dp"
+              android:height="108dp"
+              android:viewportWidth="108"
+              android:viewportHeight="108">
+              <path android:pathData="M0,0h108v108h-108z">
+                  <aapt:attr name="android:fillColor">
+                      <gradient
+                          android:startX="0" android:startY="0"
+                          android:endX="108" android:endY="108"
+                          android:type="linear">
+                          <item android:offset="0.0" android:color="#FF190A33"/>
+                          <item android:offset="0.55" android:color="#FF34145E"/>
+                          <item android:offset="1.0" android:color="#FF5C1F7A"/>
+                      </gradient>
+                  </aapt:attr>
+              </path>
+              <path android:pathData="M54,16m-42,0a42,42 0,1 1,84 0a42,42 0,1 1,-84 0"
+                  android:fillColor="#33FF6B9D"/>
+              <path android:pathData="M54,54m-34,0a34,34 0,1 1,68 0a34,34 0,1 1,-68 0"
+                  android:fillColor="#22B76BFF"/>
+              <path android:pathData="M54,54m-24,0a24,24 0,1 1,48 0a24,24 0,1 1,-48 0"
+                  android:fillColor="#1AFFB7D5"/>
+          </vector>
+          EOF
+
+          cat > app/src/main/res/drawable/ic_launcher_foreground.xml << 'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              xmlns:aapt="http://schemas.android.com/aapt"
+              android:width="108dp"
+              android:height="108dp"
+              android:viewportWidth="108"
+              android:viewportHeight="108">
+              <!-- Back hair -->
+              <path android:pathData="M28,52 C24,32 34,20 54,20 C74,20 84,32 80,52 C84,66 80,82 72,88 L36,88 C28,82 24,66 28,52 Z"
+                  android:fillColor="#FF6B9D"/>
+              <!-- Twin tails -->
+              <path android:pathData="M28,42 C16,44 14,62 20,78 C24,86 30,86 32,80 C28,66 30,52 34,46 Z"
+                  android:fillColor="#FF4D8B"/>
+              <path android:pathData="M80,42 C92,44 94,62 88,78 C84,86 78,86 76,80 C80,66 78,52 74,46 Z"
+                  android:fillColor="#FF4D8B"/>
+              <!-- Face -->
+              <path android:pathData="M36,50 C36,38 44,32 54,32 C64,32 72,38 72,50 C72,64 64,74 54,74 C44,74 36,64 36,50 Z"
+                  android:fillColor="#FFF0E0"/>
+              <!-- Bangs -->
+              <path android:pathData="M32,50 C32,32 42,24 54,24 C66,24 76,32 76,50 L68,48 C66,40 62,38 58,44 C54,38 50,38 46,44 C42,38 38,40 36,48 Z"
+                  android:fillColor="#FF8AB8"/>
+              <!-- Left eye -->
+              <path android:pathData="M42,52 m-5.5,0 a5.5,6.5 0,1 1,11 0 a5.5,6.5 0,1 1,-11 0"
+                  android:fillColor="#FFFFFFFF"/>
+              <path android:pathData="M42,52 m-3.6,0 a3.6,4.6 0,1 1,7.2 0 a3.6,4.6 0,1 1,-7.2 0"
+                  android:fillColor="#FF4D88"/>
+              <path android:pathData="M42,52 m-1.8,0 a1.8,2.3 0,1 1,3.6 0 a1.8,2.3 0,1 1,-3.6 0"
+                  android:fillColor="#FF180C16"/>
+              <path android:pathData="M40.2,49.5 m-1.2,0 a1.2,1.2 0,1 1,2.4 0 a1.2,1.2 0,1 1,-2.4 0"
+                  android:fillColor="#FFFFFFFF"/>
+              <!-- Right eye -->
+              <path android:pathData="M66,52 m-5.5,0 a5.5,6.5 0,1 1,11 0 a5.5,6.5 0,1 1,-11 0"
+                  android:fillColor="#FFFFFFFF"/>
+              <path android:pathData="M66,52 m-3.6,0 a3.6,4.6 0,1 1,7.2 0 a3.6,4.6 0,1 1,-7.2 0"
+                  android:fillColor="#FF4D88"/>
+              <path android:pathData="M66,52 m-1.8,0 a1.8,2.3 0,1 1,3.6 0 a1.8,2.3 0,1 1,-3.6 0"
+                  android:fillColor="#FF180C16"/>
+              <path android:pathData="M64.2,49.5 m-1.2,0 a1.2,1.2 0,1 1,2.4 0 a1.2,1.2 0,1 1,-2.4 0"
+                  android:fillColor="#FFFFFFFF"/>
+              <!-- Blush -->
+              <path android:pathData="M39,59 m-3,0 a3,1.8 0,1 1,6 0 a3,1.8 0,1 1,-6 0"
+                  android:fillColor="#66FF5C85"/>
+              <path android:pathData="M69,59 m-3,0 a3,1.8 0,1 1,6 0 a3,1.8 0,1 1,-6 0"
+                  android:fillColor="#66FF5C85"/>
+              <!-- Smile -->
+              <path android:pathData="M51,63 Q54,66 57,63"
+                  android:strokeColor="#FF3A2024" android:strokeWidth="1.6"
+                  android:strokeLineCap="round" android:fillColor="#00000000"/>
+              <!-- Ribbon bow -->
+              <path android:pathData="M54,28 L44,22 L44,34 Z"
+                  android:fillColor="#FFFF2E73"/>
+              <path android:pathData="M54,28 L64,22 L64,34 Z"
+                  android:fillColor="#FFFF2E73"/>
+              <path android:pathData="M54,28 m-3,0 a3,3 0,1 1,6 0 a3,3 0,1 1,-6 0"
+                  android:fillColor="#FFFFD6EC"/>
+              <!-- Sparkles -->
+              <path android:pathData="M22,24 L24,30 L30,32 L24,34 L22,40 L20,34 L14,32 L20,30 Z"
+                  android:fillColor="#FFFFF59D"/>
+              <path android:pathData="M86,66 L87.5,70 L91.5,71.5 L87.5,73 L86,77 L84.5,73 L80.5,71.5 L84.5,70 Z"
+                  android:fillColor="#FFFFF59D"/>
+          </vector>
+          EOF
+
           cat > app/src/main/res/xml/accessibility_config.xml << 'EOF'
           <?xml version="1.0" encoding="utf-8"?>
           <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
@@ -150,13 +267,14 @@ jobs:
               android:canRetrieveWindowContent="true"
               android:description="@string/acc_desc"/>
           EOF
-          mkdir -p app/src/main/res/values
+
           cat > app/src/main/res/values/strings.xml << 'EOF'
           <resources>
               <string name="app_name">Anime Pet</string>
               <string name="acc_desc">Allows the pet to see real app icons and text on screen for visual interaction</string>
           </resources>
           EOF
+
           cat > app/src/main/java/com/example/overlaypet/PetApp.kt << 'EOF'
           package com.example.overlaypet
 
@@ -198,6 +316,7 @@ jobs:
           data class AnimeSkin(
               val name: String,
               val tag: String,
+              val trait: String,
               val effect: SkinEffect,
               val auraColor: Int,
               val partColor1: Int,
@@ -225,8 +344,8 @@ jobs:
           object Skins {
               val list = listOf(
                   AnimeSkin(
-                      "Sakura", "лепестки", SkinEffect.SAKURA,
-                      0x66FF8AB8.toInt(), 0xFFFFC4DE.toInt(), 0xFFFF7EB0.toInt(),
+                      "Sakura", "лепестки", "цветок-заколка", SkinEffect.SAKURA,
+                      0x77FF8AB8.toInt(), 0xFFFFC4DE.toInt(), 0xFFFF7EB0.toInt(),
                       0xFFFFD6E6.toInt(), 0xFFFF8AB8.toInt(), 0xFFD95787.toInt(), 0xFF9A2F57.toInt(),
                       0xFF5E0A33.toInt(), 0xFFFF7EB3.toInt(), 0xFFFFD6EC.toInt(),
                       0xFFFFFFFF.toInt(), 0xFFF2E1E9.toInt(),
@@ -236,8 +355,8 @@ jobs:
                       0xFFFF5C96.toInt(), 0xFF5E2434.toInt(), 0xFFFF5C96.toInt()
                   ),
                   AnimeSkin(
-                      "Ocean", "пузырьки", SkinEffect.OCEAN,
-                      0x6669B8FF.toInt(), 0xFFB8E8FF.toInt(), 0xFF69B8FF.toInt(),
+                      "Ocean", "пузырьки", "звезда и капелька", SkinEffect.OCEAN,
+                      0x7769B8FF.toInt(), 0xFFB8E8FF.toInt(), 0xFF69B8FF.toInt(),
                       0xFFD6F0FF.toInt(), 0xFF69B8FF.toInt(), 0xFF3582DB.toInt(), 0xFF17509C.toInt(),
                       0xFF082957.toInt(), 0xFF59D2FF.toInt(), 0xFFC4F0FF.toInt(),
                       0xFFFFFFFF.toInt(), 0xFFE1EEF8.toInt(),
@@ -247,8 +366,8 @@ jobs:
                       0xFF3285E6.toInt(), 0xFF1B3557.toInt(), 0xFF3285E6.toInt()
                   ),
                   AnimeSkin(
-                      "Forest", "листья", SkinEffect.FOREST,
-                      0x666DE092.toInt(), 0xFF9AF0B4.toInt(), 0xFFFFF59D.toInt(),
+                      "Forest", "листья", "росток и цветок", SkinEffect.FOREST,
+                      0x776DE092.toInt(), 0xFF9AF0B4.toInt(), 0xFFFFF59D.toInt(),
                       0xFFDAFFE4.toInt(), 0xFF6DE092.toInt(), 0xFF37A35D.toInt(), 0xFF156E3A.toInt(),
                       0xFF064A23.toInt(), 0xFF65F097.toInt(), 0xFFCEFFDC.toInt(),
                       0xFFFFFFFF.toInt(), 0xFFE3F4E7.toInt(),
@@ -258,8 +377,8 @@ jobs:
                       0xFF3DA851.toInt(), 0xFF1F4A2B.toInt(), 0xFF3DA851.toInt()
                   ),
                   AnimeSkin(
-                      "Lunar", "звёзды", SkinEffect.LUNAR,
-                      0x66C2A6FF.toInt(), 0xFFFFF3B0.toInt(), 0xFFD9B0FF.toInt(),
+                      "Lunar", "звёзды", "полумесяц на лбу", SkinEffect.LUNAR,
+                      0x77C2A6FF.toInt(), 0xFFFFF3B0.toInt(), 0xFFD9B0FF.toInt(),
                       0xFFF2EAFF.toInt(), 0xFFC2A6FF.toInt(), 0xFF8F6EE0.toInt(), 0xFF5836A6.toInt(),
                       0xFF2D1270.toInt(), 0xFFD9B0FF.toInt(), 0xFFF5E8FF.toInt(),
                       0xFFFFFFFF.toInt(), 0xFFEBE3F7.toInt(),
@@ -269,8 +388,8 @@ jobs:
                       0xFF8357CF.toInt(), 0xFF33254F.toInt(), 0xFF8357CF.toInt()
                   ),
                   AnimeSkin(
-                      "Sunset", "искры", SkinEffect.SUNSET,
-                      0x66FFB35C.toInt(), 0xFFFFD27A.toInt(), 0xFFFF7A45.toInt(),
+                      "Sunset", "искры", "веснушки", SkinEffect.SUNSET,
+                      0x77FFB35C.toInt(), 0xFFFFD27A.toInt(), 0xFFFF7A45.toInt(),
                       0xFFFFE0B8.toInt(), 0xFFFFAD52.toInt(), 0xFFDC7818.toInt(), 0xFF9E4200.toInt(),
                       0xFF5E1B00.toInt(), 0xFFFFC36B.toInt(), 0xFFFFF0D2.toInt(),
                       0xFFFFFFFF.toInt(), 0xFFF5E3D0.toInt(),
@@ -495,17 +614,17 @@ jobs:
 
           object EffectRenderer {
               fun drawAura(c: Canvas, cx: Float, cy: Float, R: Float, skin: AnimeSkin, phase: Float) {
-                  val pulse = (sin(phase * 0.9f) * 0.22f + 0.78f).coerceIn(0f, 1f)
-                  val radius = R * 2.15f
+                  val pulse = (sin(phase * 1.1f) * 0.18f + 0.92f).coerceIn(0f, 1f)
+                  val radius = R * 2.45f
                   val p = Paint(Paint.ANTI_ALIAS_FLAG)
                   p.shader = RadialGradient(
                       cx, cy + R * 0.15f, radius,
                       intArrayOf(
-                          Skins.withAlpha(skin.auraColor, pulse),
-                          Skins.withAlpha(skin.auraColor, pulse * 0.35f),
+                          Skins.withAlpha(skin.auraColor, (pulse * 1.25f).coerceAtMost(1f)),
+                          Skins.withAlpha(skin.auraColor, (pulse * 0.48f).coerceAtMost(1f)),
                           0x00000000
                       ),
-                      floatArrayOf(0f, 0.55f, 1f),
+                      floatArrayOf(0f, 0.52f, 1f),
                       Shader.TileMode.CLAMP
                   )
                   c.drawCircle(cx, cy + R * 0.15f, radius, p)
@@ -522,61 +641,61 @@ jobs:
                   val p = when (skin.effect) {
                       SkinEffect.SAKURA -> EffectParticle(
                           x, y,
-                          vx = (Random.nextFloat() - 0.5f) * 28f * density - baseVx * 0.05f,
-                          vy = (12f + Random.nextFloat() * 22f) * density,
-                          life = 1.6f + Random.nextFloat() * 0.8f, maxLife = 2.4f,
-                          size = (3.5f + Random.nextFloat() * 3.2f) * density,
+                          vx = (Random.nextFloat() - 0.5f) * 32f * density - baseVx * 0.05f,
+                          vy = (12f + Random.nextFloat() * 24f) * density,
+                          life = 1.8f + Random.nextFloat() * 0.9f, maxLife = 2.7f,
+                          size = (4.2f + Random.nextFloat() * 3.8f) * density,
                           color = color, type = 1,
                           rot = Random.nextFloat() * 360f,
-                          rotVel = (Random.nextFloat() - 0.5f) * 180f
+                          rotVel = (Random.nextFloat() - 0.5f) * 190f
                       )
                       SkinEffect.OCEAN -> EffectParticle(
                           x, y,
-                          vx = (Random.nextFloat() - 0.5f) * 20f * density,
-                          vy = -(25f + Random.nextFloat() * 32f) * density,
-                          life = 1.1f + Random.nextFloat() * 0.7f, maxLife = 1.8f,
-                          size = (3.2f + Random.nextFloat() * 3.8f) * density,
+                          vx = (Random.nextFloat() - 0.5f) * 24f * density,
+                          vy = -(26f + Random.nextFloat() * 34f) * density,
+                          life = 1.2f + Random.nextFloat() * 0.8f, maxLife = 2.0f,
+                          size = (3.8f + Random.nextFloat() * 4.2f) * density,
                           color = color, type = 2,
                           rot = 0f, rotVel = 0f
                       )
                       SkinEffect.FOREST -> {
-                          val firefly = Random.nextFloat() < 0.35f
+                          val firefly = Random.nextFloat() < 0.38f
                           EffectParticle(
                               x, y,
-                              vx = (Random.nextFloat() - 0.5f) * 32f * density - baseVx * 0.06f,
-                              vy = if (firefly) -(10f + Random.nextFloat() * 18f) * density
-                                   else (9f + Random.nextFloat() * 20f) * density,
-                              life = 1.3f + Random.nextFloat() * 0.8f, maxLife = 2.1f,
-                              size = (3f + Random.nextFloat() * 3f) * density,
+                              vx = (Random.nextFloat() - 0.5f) * 36f * density - baseVx * 0.06f,
+                              vy = if (firefly) -(10f + Random.nextFloat() * 20f) * density
+                                   else (9f + Random.nextFloat() * 22f) * density,
+                              life = 1.4f + Random.nextFloat() * 0.9f, maxLife = 2.3f,
+                              size = (3.6f + Random.nextFloat() * 3.4f) * density,
                               color = if (firefly) 0xFFFFF59D.toInt() else color,
                               type = if (firefly) 0 else 3,
                               rot = Random.nextFloat() * 360f,
-                              rotVel = (Random.nextFloat() - 0.5f) * 130f
+                              rotVel = (Random.nextFloat() - 0.5f) * 140f
                           )
                       }
                       SkinEffect.LUNAR -> EffectParticle(
                           x, y,
-                          vx = (Random.nextFloat() - 0.5f) * 18f * density,
-                          vy = -(6f + Random.nextFloat() * 18f) * density,
-                          life = 1.1f + Random.nextFloat() * 0.9f, maxLife = 2.0f,
-                          size = (3.4f + Random.nextFloat() * 3.4f) * density,
+                          vx = (Random.nextFloat() - 0.5f) * 22f * density,
+                          vy = -(8f + Random.nextFloat() * 20f) * density,
+                          life = 1.3f + Random.nextFloat() * 1.0f, maxLife = 2.3f,
+                          size = (4.0f + Random.nextFloat() * 3.8f) * density,
                           color = color, type = 4,
                           rot = Random.nextFloat() * 360f,
-                          rotVel = (Random.nextFloat() - 0.5f) * 90f
+                          rotVel = (Random.nextFloat() - 0.5f) * 100f
                       )
                       SkinEffect.SUNSET -> EffectParticle(
                           x, y,
-                          vx = (Random.nextFloat() - 0.5f) * 26f * density - baseVx * 0.04f,
-                          vy = -(18f + Random.nextFloat() * 26f) * density,
-                          life = 0.8f + Random.nextFloat() * 0.6f, maxLife = 1.4f,
-                          size = (2.6f + Random.nextFloat() * 3f) * density,
+                          vx = (Random.nextFloat() - 0.5f) * 30f * density - baseVx * 0.04f,
+                          vy = -(20f + Random.nextFloat() * 28f) * density,
+                          life = 0.9f + Random.nextFloat() * 0.7f, maxLife = 1.6f,
+                          size = (3.2f + Random.nextFloat() * 3.4f) * density,
                           color = color, type = 5,
                           rot = Random.nextFloat() * 360f,
-                          rotVel = (Random.nextFloat() - 0.5f) * 220f
+                          rotVel = (Random.nextFloat() - 0.5f) * 230f
                       )
                   }
                   list.add(p)
-                  if (list.size > 90) list.removeAt(0)
+                  if (list.size > 120) list.removeAt(0)
               }
 
               fun updateParticles(list: MutableList<EffectParticle>, dt: Float, density: Float) {
@@ -590,12 +709,11 @@ jobs:
                       p.rot += p.rotVel * dt
                       when (p.type) {
                           1, 3 -> {
-                              // лепесток/лист — лёгкая гравитация и покачивание
                               p.vy += 28f * density * dt
-                              p.vx += sin(p.rot * 0.05f) * 22f * density * dt
+                              p.vx += sin(p.rot * 0.05f) * 24f * density * dt
                           }
-                          2 -> p.vy -= 18f * density * dt // пузырёк ускоряется вверх
-                          5 -> p.vy -= 25f * density * dt // искра взлетает и гаснет
+                          2 -> p.vy -= 20f * density * dt
+                          5 -> p.vy -= 28f * density * dt
                           else -> {}
                       }
                   }
@@ -608,15 +726,14 @@ jobs:
                       when (p.type) {
                           0 -> {
                               val pp = Paint(Paint.ANTI_ALIAS_FLAG)
-                              pp.shader = RadialGradient(p.x, p.y, p.size * 2.2f,
+                              pp.shader = RadialGradient(p.x, p.y, p.size * 2.4f,
                                   intArrayOf(Color.argb(alpha, Color.red(p.color), Color.green(p.color), Color.blue(p.color)),
-                                      Color.argb((alpha * 0.25f).toInt(), Color.red(p.color), Color.green(p.color), Color.blue(p.color)),
+                                      Color.argb((alpha * 0.28f).toInt(), Color.red(p.color), Color.green(p.color), Color.blue(p.color)),
                                       0x00000000),
                                   floatArrayOf(0f, 0.5f, 1f), Shader.TileMode.CLAMP)
-                              c.drawCircle(p.x, p.y, p.size * 2.2f, pp)
+                              c.drawCircle(p.x, p.y, p.size * 2.4f, pp)
                           }
                           1 -> {
-                              // лепесток сакуры
                               c.save()
                               c.rotate(p.rot, p.x, p.y)
                               val pp = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = p.color; this.alpha = alpha }
@@ -627,7 +744,6 @@ jobs:
                               c.restore()
                           }
                           2 -> {
-                              // пузырёк
                               val pp = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                                   style = Paint.Style.STROKE; strokeWidth = p.size * 0.42f
                                   color = p.color; this.alpha = alpha
@@ -641,7 +757,6 @@ jobs:
                                   Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; this.alpha = alpha })
                           }
                           3 -> {
-                              // лист
                               c.save()
                               c.rotate(p.rot, p.x, p.y)
                               val pp = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = p.color; this.alpha = alpha }
@@ -659,28 +774,26 @@ jobs:
                               c.restore()
                           }
                           4 -> {
-                              // звёздочка
                               val pp = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = p.color; this.alpha = alpha }
                               c.save()
                               c.rotate(p.rot, p.x, p.y)
                               ChibiRenderer.drawStar(c, p.x, p.y, p.size, pp)
                               c.restore()
                               val glow = Paint(Paint.ANTI_ALIAS_FLAG)
-                              glow.shader = RadialGradient(p.x, p.y, p.size * 2.2f,
+                              glow.shader = RadialGradient(p.x, p.y, p.size * 2.4f,
                                   intArrayOf(Color.argb(alpha / 2, 255, 245, 176), 0x00000000),
                                   null, Shader.TileMode.CLAMP)
-                              c.drawCircle(p.x, p.y, p.size * 2.2f, glow)
+                              c.drawCircle(p.x, p.y, p.size * 2.4f, glow)
                           }
                           5 -> {
-                              // искра
                               val pp = Paint(Paint.ANTI_ALIAS_FLAG)
-                              pp.shader = RadialGradient(p.x, p.y, p.size * 2.2f,
+                              pp.shader = RadialGradient(p.x, p.y, p.size * 2.4f,
                                   intArrayOf(
                                       Color.argb(alpha, 255, 235, 160),
                                       Color.argb((alpha * 0.5f).toInt(), 255, 150, 70),
                                       0x00000000
                                   ), floatArrayOf(0f, 0.5f, 1f), Shader.TileMode.CLAMP)
-                              c.drawCircle(p.x, p.y, p.size * 2.2f, pp)
+                              c.drawCircle(p.x, p.y, p.size * 2.4f, pp)
                               c.drawCircle(p.x, p.y, p.size * 0.6f,
                                   Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; this.alpha = alpha })
                           }
@@ -857,16 +970,70 @@ jobs:
                   p.shader = null
                   c.drawPath(face, outline)
 
-                  p.color = 0x55FF5C85
+                  // Румянец
+                  p.color = if (skin.effect == SkinEffect.SUNSET) 0x77FF6B4A.toInt() else 0x55FF5C85
                   c.drawOval(RectF(-0.56f * R, hy + 0.26f * R, -0.32f * R, hy + 0.39f * R), p)
                   c.drawOval(RectF(0.32f * R, hy + 0.26f * R, 0.56f * R, hy + 0.39f * R), p)
                   val blushLine = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                      color = 0x99FF4D7D.toInt(); style = Paint.Style.STROKE; strokeWidth = R * 0.025f; strokeCap = Paint.Cap.ROUND
+                      color = if (skin.effect == SkinEffect.SUNSET) 0xBBFF5533.toInt() else 0x99FF4D7D.toInt()
+                      style = Paint.Style.STROKE; strokeWidth = R * 0.025f; strokeCap = Paint.Cap.ROUND
                   }
                   for (i in 0..2) {
                       val ox = i * 0.05f * R
                       c.drawLine(-0.50f * R + ox, hy + 0.29f * R, -0.46f * R + ox, hy + 0.36f * R, blushLine)
                       c.drawLine(0.38f * R + ox, hy + 0.29f * R, 0.42f * R + ox, hy + 0.36f * R, blushLine)
+                  }
+
+                  // Уникальные черты лица по скинам
+                  when (skin.effect) {
+                      SkinEffect.SUNSET -> {
+                          // Веснушки на переносице и щеках
+                          val freckle = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xDDA85A32.toInt() }
+                          val fr = R * 0.018f
+                          val fy = hy + 0.21f * R
+                          for (dx in floatArrayOf(-0.14f, -0.07f, 0.07f, 0.14f)) {
+                              c.drawCircle(dx * R, fy, fr, freckle)
+                          }
+                          for (dx in floatArrayOf(-0.24f, -0.18f, -0.12f, 0.12f, 0.18f, 0.24f)) {
+                              c.drawCircle(dx * R, fy + 0.03f * R, fr * 0.85f, freckle)
+                          }
+                      }
+                      SkinEffect.OCEAN -> {
+                          // Чешуйчатый блик на щеке
+                          val scaleP = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                              color = 0xAA59D2FF.toInt(); style = Paint.Style.STROKE
+                              strokeWidth = R * 0.02f; strokeCap = Paint.Cap.ROUND
+                          }
+                          for (i in 0..1) {
+                              val cx2 = 0.42f * R + i * 0.05f * R
+                              val cy2 = hy + 0.29f * R + i * 0.04f * R
+                              c.drawArc(RectF(cx2 - R * 0.04f, cy2 - R * 0.04f, cx2 + R * 0.04f, cy2 + R * 0.04f), 200f, 140f, false, scaleP)
+                          }
+                      }
+                      SkinEffect.FOREST -> {
+                          // Листик-отметина на щеке
+                          c.save()
+                          c.translate(-0.42f * R, hy + 0.31f * R)
+                          c.rotate(-25f)
+                          val leafP = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xCC43A047.toInt() }
+                          c.drawOval(-R * 0.05f, -R * 0.025f, R * 0.05f, R * 0.025f, leafP)
+                          c.restore()
+                      }
+                      SkinEffect.LUNAR -> {
+                          // Полумесяц-знак на лбу
+                          val moonP = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xEEFFD54F.toInt() }
+                          c.drawCircle(0f, hy - 0.16f * R, R * 0.055f, moonP)
+                          c.drawCircle(0.025f * R, hy - 0.18f * R, R * 0.048f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFE4D0.toInt() })
+                      }
+                      SkinEffect.SAKURA -> {
+                          // Маленький лепесток у правой щеки
+                          c.save()
+                          c.translate(0.42f * R, hy + 0.30f * R)
+                          c.rotate(30f)
+                          c.drawOval(-R * 0.045f, -R * 0.025f, R * 0.045f, R * 0.025f,
+                              Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xCCFF6B9D.toInt() })
+                          c.restore()
+                      }
                   }
 
                   c.drawCircle(0f, hy + 0.24f * R, R * 0.018f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x88D0806C.toInt() })
@@ -976,6 +1143,51 @@ jobs:
                   c.drawPath(lockL, thinOutline)
                   c.drawPath(lockR, thinOutline)
 
+                  // Уникальные аксессуары на волосах по скинам
+                  when (skin.effect) {
+                      SkinEffect.SAKURA -> {
+                          // Цветок сакуры-заколка слева на чёлке
+                          drawFlowerClip(c, -0.44f * R, -0.98f * R, 0.15f * R, 0xFFFF4D8B.toInt(), 0xFFFFE4F2.toInt(), 5)
+                      }
+                      SkinEffect.OCEAN -> {
+                          // Морская звезда / бусина справа + капелька слева
+                          drawStar(c, 0.46f * R, -1.02f * R, 0.14f * R, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF59D2FF.toInt() })
+                          drawStar(c, 0.46f * R, -1.02f * R, 0.09f * R, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFFFFF.toInt() })
+                          val drop = Path().apply {
+                              moveTo(-0.46f * R, -1.06f * R)
+                              quadTo(-0.52f * R, -0.96f * R, -0.46f * R, -0.93f * R)
+                              quadTo(-0.40f * R, -0.96f * R, -0.46f * R, -1.06f * R)
+                              close()
+                          }
+                          c.drawPath(drop, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF7EE0FF.toInt() })
+                      }
+                      SkinEffect.FOREST -> {
+                          // Росток + жёлтый цветочек
+                          val stem = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                              color = 0xFF2E7D32.toInt(); style = Paint.Style.STROKE
+                              strokeWidth = R * 0.055f; strokeCap = Paint.Cap.ROUND
+                          }
+                          c.drawLine(0f, -1.38f * R, -0.12f * R, -1.52f * R, stem)
+                          c.drawLine(0f, -1.38f * R, 0.14f * R, -1.50f * R, stem)
+                          c.drawOval(-0.20f * R, -1.58f * R, -0.06f * R, -1.46f * R,
+                              Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF69E88E.toInt() })
+                          c.drawOval(0.08f * R, -1.56f * R, 0.22f * R, -1.44f * R,
+                              Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF69E88E.toInt() })
+                          drawFlowerClip(c, 0.42f * R, -0.98f * R, 0.12f * R, 0xFFFFD54F.toInt(), 0xFFFFFFFF.toInt(), 5)
+                      }
+                      SkinEffect.LUNAR -> {
+                          // Полумесяц слева + звёздочка справа
+                          val moon = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFD54F.toInt() }
+                          c.drawCircle(-0.44f * R, -0.98f * R, 0.14f * R, moon)
+                          c.drawCircle(-0.38f * R, -1.01f * R, 0.12f * R, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = skin.hairMain })
+                          drawStar(c, 0.45f * R, -1.00f * R, 0.13f * R, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFF3B0.toInt() })
+                      }
+                      SkinEffect.SUNSET -> {
+                          // Солнышко-цветок справа
+                          drawFlowerClip(c, 0.44f * R, -0.98f * R, 0.15f * R, 0xFFFF7043.toInt(), 0xFFFFF59D.toInt(), 8)
+                      }
+                  }
+
                   val brow = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                       color = 0xCC4A2626.toInt(); style = Paint.Style.STROKE; strokeWidth = R * 0.028f; strokeCap = Paint.Cap.ROUND
                   }
@@ -995,6 +1207,17 @@ jobs:
                       color = skin.hairMain; style = Paint.Style.STROKE; strokeWidth = R * 0.085f; strokeCap = Paint.Cap.ROUND
                   })
                   c.drawPath(ahogePath, thinOutline)
+              }
+
+              private fun drawFlowerClip(c: Canvas, cx: Float, cy: Float, r: Float, petalColor: Int, centerColor: Int, petals: Int) {
+                  val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = petalColor }
+                  for (i in 0 until petals) {
+                      val a = i * (Math.PI * 2f / petals)
+                      val px = cx + cos(a).toFloat() * r * 0.62f
+                      val py = cy + sin(a).toFloat() * r * 0.62f
+                      c.drawCircle(px, py, r * 0.48f, p)
+                  }
+                  c.drawCircle(cx, cy, r * 0.38f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = centerColor })
               }
 
               private fun drawTail(c: Canvas, R: Float, skin: AnimeSkin, isLeft: Boolean, angleRad: Float, outline: Paint) {
@@ -1117,6 +1340,10 @@ jobs:
                   p.color = 0xFF160A14.toInt()
                   val pr = (if (wide) 0.045f else 0.065f) * R
                   c.drawOval(RectF(cx - pr * 0.78f, cy - pr, cx + pr * 0.78f, cy + pr * 1.1f), p)
+                  // Для Lunar — звёздочка в зрачке
+                  if (skin.effect == SkinEffect.LUNAR) {
+                      drawStar(c, cx, cy, irx * 0.32f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFF3B0.toInt() })
+                  }
                   p.color = Color.WHITE
                   c.drawCircle(cx - irx * 0.36f, cy - iry * 0.36f, irx * 0.42f, p)
                   c.drawCircle(cx + irx * 0.38f, cy + iry * 0.36f, irx * 0.20f, p)
@@ -1251,7 +1478,7 @@ jobs:
               private var blinking = false
               private var lastNs = 0L
               private var running = true
-              private var trailTimer = 0.15f
+              private var trailTimer = 0.1f
               private val particles = mutableListOf<EffectParticle>()
               private val choreographer = Choreographer.getInstance()
               private val density = resources.displayMetrics.density
@@ -1270,7 +1497,7 @@ jobs:
                       val skin = Skins.list[skinIndex.coerceIn(0, Skins.list.size - 1)]
                       trailTimer -= dt
                       if (trailTimer <= 0f) {
-                          trailTimer = 0.16f + Random.nextFloat() * 0.1f
+                          trailTimer = 0.11f + Random.nextFloat() * 0.07f
                           val R = 36f * density
                           val cx = width / 2f
                           val baseY = height * 0.72f + R * 0.6f
@@ -1294,7 +1521,6 @@ jobs:
                   val cx = w / 2f
                   val cy = h * 0.72f
 
-                  // Аура скина на сцене
                   EffectRenderer.drawAura(canvas, cx, cy, R, skin, phase)
 
                   canvas.drawOval(RectF(cx - 42f * density, h - 34f * density, cx + 42f * density, h - 20f * density),
@@ -1419,7 +1645,6 @@ jobs:
                       setPadding(dp(16), dp(20), dp(16), dp(32))
                   }
 
-                  // --- Header / Title ---
                   val titleCard = LinearLayout(this).apply {
                       orientation = LinearLayout.VERTICAL
                       gravity = Gravity.CENTER
@@ -1451,7 +1676,6 @@ jobs:
                   container.addView(titleCard)
                   container.addView(Space(this).apply { layoutParams = LinearLayout.LayoutParams(1, dp(14)) })
 
-                  // --- Live Preview + Skin Selector ---
                   val previewCard = LinearLayout(this).apply {
                       orientation = LinearLayout.VERTICAL
                       background = glassCard()
@@ -1517,7 +1741,6 @@ jobs:
                   container.addView(previewCard)
                   container.addView(Space(this).apply { layoutParams = LinearLayout.LayoutParams(1, dp(14)) })
 
-                  // --- Main Controls ---
                   val controlsCard = LinearLayout(this).apply {
                       orientation = LinearLayout.VERTICAL
                       background = glassCard()
@@ -1562,7 +1785,6 @@ jobs:
                   container.addView(controlsCard)
                   container.addView(Space(this).apply { layoutParams = LinearLayout.LayoutParams(1, dp(14)) })
 
-                  // --- Permissions ---
                   val permCard = LinearLayout(this).apply {
                       orientation = LinearLayout.VERTICAL
                       background = glassCard()
@@ -1634,7 +1856,7 @@ jobs:
                   previewView.skinIndex = index
 
                   val skin = Skins.list[index.coerceIn(0, Skins.list.size - 1)]
-                  effectLabel.text = "Эффект: ${skin.tag} • ${skin.name}"
+                  effectLabel.text = "Эффект: ${skin.tag} • Деталь: ${skin.trait}"
 
                   skinChips.forEachIndexed { i, chip ->
                       val s = Skins.list[i]
@@ -1765,7 +1987,7 @@ jobs:
               private var nextRunDelay = 4.5f
               private var rareActionTimer = 24f
               private var notifyCooldown = 0f
-              private var trailTimer = 0.1f
+              private var trailTimer = 0.08f
 
               private var blinkTimer = 2.4f
               private var isBlinking = false
@@ -1941,7 +2163,7 @@ jobs:
                       particles.add(EffectParticle(
                           x, y, cos(ang) * spd, sin(ang) * spd - 25f * density,
                           0.5f + Random.nextFloat() * 0.4f, 0.9f,
-                          (2f + Random.nextFloat() * 2.5f) * density, 0xFFFFF59D.toInt(),
+                          (2.2f + Random.nextFloat() * 2.6f) * density, 0xFFFFF59D.toInt(),
                           type = 5, rot = Random.nextFloat() * 360f, rotVel = (Random.nextFloat() - 0.5f) * 200f
                       ))
                   }
@@ -1992,9 +2214,9 @@ jobs:
                   trailTimer -= dt
                   val runningNow = state == State.RUN || state == State.RUN_WITH_ITEM || state == State.APPROACH_TARGET
                   if (trailTimer <= 0f) {
-                      trailTimer = if (runningNow) 0.05f + Random.nextFloat() * 0.03f
-                                   else if (state == State.DRAGGED) 0.04f
-                                   else 0.16f + Random.nextFloat() * 0.1f
+                      trailTimer = if (runningNow) 0.035f + Random.nextFloat() * 0.02f
+                                   else if (state == State.DRAGGED) 0.03f
+                                   else 0.10f + Random.nextFloat() * 0.07f
                       val px = petX + (Random.nextFloat() - 0.5f) * petR * 1.2f - vx * 0.01f
                       val py = petY + petR * (0.55f + Random.nextFloat() * 0.5f)
                       EffectRenderer.spawnTrail(skin, px, py, vx, density, particles)
@@ -2285,7 +2507,7 @@ jobs:
                   val R = petR
                   val skin = Skins.list[skinIndex.coerceIn(0, Skins.list.size - 1)]
 
-                  // Аура скина — рисуется сзади персонажа
+                  // Аура скина
                   EffectRenderer.drawAura(canvas, cx, cy, R, skin, animPhase)
 
                   val floorY = height - R * 1.55f
@@ -2315,6 +2537,13 @@ jobs:
                   val runBob = if (state == State.RUN || state == State.RUN_WITH_ITEM || state == State.APPROACH_TARGET) {
                       -abs(sin(runPhase)) * 6f * density
                   } else 0f
+
+                  // Отрисовка персонажа с лёгкой прозрачностью на рабочем столе (~90%)
+                  val layerAlpha = 230
+                  val saveCount = canvas.saveLayerAlpha(
+                      RectF(cx - R * 2.6f, cy - R * 2.6f, cx + R * 2.6f, cy + R * 2.6f),
+                      layerAlpha
+                  )
 
                   canvas.save()
                   canvas.translate(cx + shakeX, cy + idleBob + runBob)
@@ -2359,6 +2588,7 @@ jobs:
                   }
 
                   canvas.restore()
+                  canvas.restoreToCount(saveCount)
 
                   if (state == State.NOTIFY) {
                       notifIcon?.let { ic ->
@@ -2387,7 +2617,6 @@ jobs:
                       canvas.restore()
                   }
 
-                  // Частицы следа и эффектов скина
                   EffectRenderer.drawParticles(canvas, particles)
 
                   canvas.drawText("FPS %.0f".format(fps), 10f * density, 20f * density, fpsPaint)
@@ -2556,5 +2785,5 @@ jobs:
         run: |
           gh release create "v${{ github.run_number }}" \
             app/build/outputs/apk/debug/app-debug.apk \
-            --title "Anime Pet v10 build ${{ github.run_number }}" \
-            --notes "Unique skin effects: aura + petal/bubble/leaf/star/spark trails; effect label in menu"
+            --title "Anime Pet v11 build ${{ github.run_number }}" \
+            --notes "Desktop opacity 90%, premium vector launcher icon, stronger skin effects, unique traits per skin (freckles, flower/star/moon clips, leaves)"
