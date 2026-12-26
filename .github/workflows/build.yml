@@ -72,8 +72,8 @@ jobs:
                   applicationId "com.example.overlaypet"
                   minSdk 26
                   targetSdk 34
-                  versionCode 13
-                  versionName "11.0"
+                  versionCode 14
+                  versionName "12.0"
               }
               buildTypes { release { minifyEnabled false } }
               compileOptions {
@@ -841,14 +841,14 @@ jobs:
                   val outline = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                       color = 0xFF2A141A.toInt()
                       style = Paint.Style.STROKE
-                      strokeWidth = (R * 0.048f).coerceAtLeast(2f)
+                      strokeWidth = (R * 0.042f).coerceAtLeast(1.8f)
                       strokeJoin = Paint.Join.ROUND
                       strokeCap = Paint.Cap.ROUND
                   }
                   val thinOutline = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                       color = 0xFF2A141A.toInt()
                       style = Paint.Style.STROKE
-                      strokeWidth = (R * 0.032f).coerceAtLeast(1.3f)
+                      strokeWidth = (R * 0.028f).coerceAtLeast(1.2f)
                       strokeJoin = Paint.Join.ROUND
                       strokeCap = Paint.Cap.ROUND
                   }
@@ -857,18 +857,31 @@ jobs:
                   val running = state == 1 || state == 2 || state == 8
                   val sway = sin(animPhase * 1.6f) * 0.05f
 
-                  // 1. Задняя масса волос
+                  // 1. Задняя масса волос (объём + глубина)
                   val backHair = Path().apply {
-                      moveTo(-0.68f * R, -0.72f * R)
-                      cubicTo(-0.82f * R, -0.15f * R, -0.72f * R, 0.42f * R, -0.48f * R, 0.62f * R)
-                      quadTo(0f, 0.74f * R, 0.48f * R, 0.62f * R)
-                      cubicTo(0.72f * R, 0.42f * R, 0.82f * R, -0.15f * R, 0.68f * R, -0.72f * R)
+                      moveTo(-0.70f * R, -0.74f * R)
+                      cubicTo(-0.88f * R, -0.18f * R, -0.78f * R, 0.40f * R, -0.52f * R, 0.66f * R)
+                      quadTo(0f, 0.80f * R, 0.52f * R, 0.66f * R)
+                      cubicTo(0.78f * R, 0.40f * R, 0.88f * R, -0.18f * R, 0.70f * R, -0.74f * R)
                       close()
                   }
-                  p.shader = LinearGradient(0f, -1.1f * R, 0f, 0.7f * R,
-                      intArrayOf(skin.hairMain, skin.hairDark, skin.hairDeep), null, Shader.TileMode.CLAMP)
+                  p.shader = LinearGradient(0f, -1.15f * R, 0f, 0.75f * R,
+                      intArrayOf(skin.hairMain, skin.hairDark, skin.hairDeep),
+                      floatArrayOf(0f, 0.45f, 1f), Shader.TileMode.CLAMP)
                   c.drawPath(backHair, p)
                   p.shader = null
+                  // Внутренний слой глубины
+                  val innerHair = Path().apply {
+                      moveTo(-0.55f * R, -0.65f * R)
+                      cubicTo(-0.68f * R, -0.10f * R, -0.58f * R, 0.30f * R, -0.38f * R, 0.50f * R)
+                      quadTo(0f, 0.60f * R, 0.38f * R, 0.50f * R)
+                      cubicTo(0.58f * R, 0.30f * R, 0.68f * R, -0.10f * R, 0.55f * R, -0.65f * R)
+                      close()
+                  }
+                  p.color = skin.hairDeep
+                  p.alpha = 90
+                  c.drawPath(innerHair, p)
+                  p.alpha = 255
                   c.drawPath(backHair, outline)
 
                   // 2. Хвостики + бантики
@@ -1022,12 +1035,25 @@ jobs:
                       }
                       close()
                   }
-                  p.shader = RadialGradient(0f, hy + 0.08f * R, hrx * 1.15f,
-                      intArrayOf(0xFFFFF5EB.toInt(), 0xFFFFE4D0.toInt(), 0xFFFFC6AA.toInt()),
-                      floatArrayOf(0f, 0.72f, 1f), Shader.TileMode.CLAMP)
+                  p.shader = RadialGradient(-hrx * 0.15f, hy - hry * 0.15f, hrx * 1.35f,
+                      intArrayOf(0xFFFFF8F2.toInt(), 0xFFFFE8D6.toInt(), 0xFFFFD0B8.toInt(), 0xFFFFC0A0.toInt()),
+                      floatArrayOf(0f, 0.40f, 0.78f, 1f), Shader.TileMode.CLAMP)
                   c.drawPath(face, p)
                   p.shader = null
+                  // Мягкий rim-light по краю лица
+                  c.drawPath(face, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                      style = Paint.Style.STROKE
+                      strokeWidth = R * 0.022f
+                      color = 0x44FFFFFF
+                  })
                   c.drawPath(face, outline)
+
+                  // Мягкая тень под подбородком (объём)
+                  val chinShadow = Paint(Paint.ANTI_ALIAS_FLAG)
+                  chinShadow.shader = RadialGradient(0f, hy + hry * 0.85f, hrx * 0.9f,
+                      intArrayOf(0x28000000, 0x00000000), floatArrayOf(0f, 1f), Shader.TileMode.CLAMP)
+                  c.drawOval(RectF(-hrx * 0.7f, hy + hry * 0.55f, hrx * 0.7f, hy + hry * 1.25f), chinShadow)
+                  chinShadow.shader = null
 
                   // Румянец (подстраивается под форму лица)
                   p.color = if (skin.effect == SkinEffect.SUNSET) 0x77FF6B4A.toInt() else 0x55FF5C85
@@ -1247,16 +1273,26 @@ jobs:
 
                   c.save()
                   c.clipPath(bangs)
+                  // Основной блик
                   val shineP = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                      style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; strokeWidth = R * 0.10f
+                      style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; strokeWidth = R * 0.12f
                       shader = LinearGradient(-0.50f * R, 0f, 0.50f * R, 0f,
-                          intArrayOf(0x00FFFFFF, 0xDDFFFFFF.toInt(), 0x00FFFFFF),
+                          intArrayOf(0x00FFFFFF, 0xEEFFFFFF.toInt(), 0x00FFFFFF),
                           floatArrayOf(0f, 0.5f, 1f), Shader.TileMode.CLAMP)
                   }
                   c.drawPath(Path().apply {
-                      moveTo(-0.44f * R, -1.16f * R)
-                      quadTo(0f, -1.30f * R, 0.44f * R, -1.16f * R)
+                      moveTo(-0.42f * R, -1.18f * R)
+                      quadTo(0f, -1.34f * R, 0.42f * R, -1.18f * R)
                   }, shineP)
+                  // Второй тонкий блик
+                  val shine2 = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                      style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; strokeWidth = R * 0.05f
+                      color = 0xAAFFFFFF.toInt()
+                  }
+                  c.drawPath(Path().apply {
+                      moveTo(-0.28f * R, -1.08f * R)
+                      quadTo(-0.05f * R, -1.18f * R, 0.18f * R, -1.10f * R)
+                  }, shine2)
                   c.restore()
 
                   c.drawPath(bangs, outline)
@@ -1359,12 +1395,19 @@ jobs:
                   p.shader = null
 
                   val streak = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                      color = 0x66FFFFFF; style = Paint.Style.STROKE; strokeWidth = R * 0.055f; strokeCap = Paint.Cap.ROUND
+                      color = 0x88FFFFFF.toInt(); style = Paint.Style.STROKE; strokeWidth = R * 0.06f; strokeCap = Paint.Cap.ROUND
                   }
                   c.drawPath(Path().apply {
                       moveTo(s * 0.78f * R, -0.62f * R)
                       cubicTo(s * 0.94f * R, -0.25f * R, s * 0.90f * R, 0.15f * R, s * 0.76f * R, 0.45f * R)
                   }, streak)
+                  // Второй тонкий блик на хвосте
+                  c.drawPath(Path().apply {
+                      moveTo(s * 0.70f * R, -0.55f * R)
+                      cubicTo(s * 0.82f * R, -0.20f * R, s * 0.80f * R, 0.10f * R, s * 0.68f * R, 0.35f * R)
+                  }, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                      color = 0x44FFFFFF; style = Paint.Style.STROKE; strokeWidth = R * 0.03f; strokeCap = Paint.Cap.ROUND
+                  })
                   c.drawPath(tail, outline)
 
                   drawBow(c, s * 0.64f * R, -0.84f * R, 0.22f * R, skin.ribbon, skin.ribbonDark, outline)
@@ -1433,57 +1476,78 @@ jobs:
 
               private fun drawEye(c: Canvas, cx: Float, cy: Float, R: Float, side: Int, skin: AnimeSkin, wide: Boolean, outline: Paint,
                                    eyeWMul: Float = 0.26f, eyeHMul: Float = 0.32f) {
-                  val w = (if (wide) eyeWMul * 1.12f else eyeWMul) * R
-                  val h = (if (wide) eyeHMul * 1.12f else eyeHMul) * R
+                  val w = (if (wide) eyeWMul * 1.14f else eyeWMul) * R
+                  val h = (if (wide) eyeHMul * 1.14f else eyeHMul) * R
                   val rect = RectF(cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2)
                   val p = Paint(Paint.ANTI_ALIAS_FLAG)
 
-                  p.color = Color.WHITE
+                  // Белок + мягкая верхняя тень
+                  p.color = 0xFFFFFBFF.toInt()
                   c.drawOval(rect, p)
                   c.save()
                   c.clipPath(Path().apply { addOval(rect, Path.Direction.CW) })
-                  p.shader = LinearGradient(0f, cy - h / 2, 0f, cy,
-                      intArrayOf(0xFFB0BFE6.toInt(), 0x00FFFFFF), null, Shader.TileMode.CLAMP)
-                  c.drawRect(cx - w, cy - h, cx + w, cy, p)
+                  p.shader = LinearGradient(0f, cy - h / 2, 0f, cy + h * 0.15f,
+                      intArrayOf(0xFFC8D4F0.toInt(), 0x00FFFFFF), null, Shader.TileMode.CLAMP)
+                  c.drawRect(cx - w, cy - h, cx + w, cy + h * 0.2f, p)
+                  // Нижний блик белка
+                  p.shader = LinearGradient(0f, cy + h * 0.15f, 0f, cy + h / 2,
+                      intArrayOf(0x00FFFFFF, 0x33FFE8F0.toInt()), null, Shader.TileMode.CLAMP)
+                  c.drawRect(cx - w, cy, cx + w, cy + h, p)
                   c.restore()
 
-                  val irx = (if (wide) 0.105f else 0.12f) * R
-                  val iry = (if (wide) 0.135f else 0.16f) * R
-                  val irisRect = RectF(cx - irx, cy - iry, cx + irx, cy + iry)
-                  p.shader = LinearGradient(0f, irisRect.top, 0f, irisRect.bottom,
-                      intArrayOf(skin.eyeTop, skin.eyeBottom, skin.eyeGlow),
-                      floatArrayOf(0f, 0.58f, 1f), Shader.TileMode.CLAMP)
+                  // Радужка — радиальный градиент + глубина
+                  val irx = w * 0.42f
+                  val iry = h * 0.48f
+                  val irisRect = RectF(cx - irx, cy - iry * 0.85f, cx + irx, cy + iry * 1.05f)
+                  p.shader = RadialGradient(cx, cy - iry * 0.15f, irx * 1.15f,
+                      intArrayOf(skin.eyeGlow, skin.eyeBottom, skin.eyeTop, 0xFF1A0A18.toInt()),
+                      floatArrayOf(0f, 0.35f, 0.72f, 1f), Shader.TileMode.CLAMP)
                   c.drawOval(irisRect, p)
                   p.shader = null
+                  // Кольцо радужки
                   c.drawOval(irisRect, Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                      color = 0xAA1E0B24.toInt(); style = Paint.Style.STROKE; strokeWidth = R * 0.022f
+                      color = 0xCC1A0814.toInt(); style = Paint.Style.STROKE; strokeWidth = R * 0.018f
                   })
-                  c.drawArc(RectF(cx - irx * 0.72f, cy - iry * 0.15f, cx + irx * 0.72f, cy + iry * 0.84f),
-                      25f, 130f, false, Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                          color = 0xEEFFFFFF.toInt(); style = Paint.Style.STROKE; strokeWidth = R * 0.032f; strokeCap = Paint.Cap.ROUND
+                  // Внутренний световой полумесяц
+                  c.drawArc(RectF(cx - irx * 0.78f, cy - iry * 0.25f, cx + irx * 0.78f, cy + iry * 0.95f),
+                      20f, 140f, false, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                          color = 0x66FFFFFF; style = Paint.Style.STROKE; strokeWidth = R * 0.028f; strokeCap = Paint.Cap.ROUND
                       })
-                  p.color = 0xFF160A14.toInt()
-                  val pr = (if (wide) 0.045f else 0.065f) * R
-                  c.drawOval(RectF(cx - pr * 0.78f, cy - pr, cx + pr * 0.78f, cy + pr * 1.1f), p)
-                  // Для Lunar — звёздочка в зрачке
-                  if (skin.effect == SkinEffect.LUNAR) {
-                      drawStar(c, cx, cy, irx * 0.32f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFF3B0.toInt() })
-                  }
-                  p.color = Color.WHITE
-                  c.drawCircle(cx - irx * 0.36f, cy - iry * 0.36f, irx * 0.42f, p)
-                  c.drawCircle(cx + irx * 0.38f, cy + iry * 0.36f, irx * 0.20f, p)
-                  c.drawCircle(cx + irx * 0.24f, cy - iry * 0.46f, irx * 0.14f, p)
 
-                  val lash = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                      color = 0xFF261116.toInt(); style = Paint.Style.STROKE; strokeWidth = R * 0.048f; strokeCap = Paint.Cap.ROUND
+                  // Зрачок
+                  p.color = 0xFF12080F.toInt()
+                  val pr = irx * 0.48f
+                  c.drawOval(RectF(cx - pr * 0.82f, cy - pr * 0.95f, cx + pr * 0.82f, cy + pr * 1.15f), p)
+                  if (skin.effect == SkinEffect.LUNAR) {
+                      drawStar(c, cx, cy, irx * 0.28f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFF3B0.toInt() })
                   }
-                  val lashArc = RectF(cx - w * 0.62f, cy - h * 0.64f, cx + w * 0.62f, cy + h * 0.08f)
-                  c.drawArc(lashArc, if (side < 0) 195f else 200f, 145f, false, lash)
-                  c.drawLine(cx - side * w * 0.40f, cy - h * 0.26f, cx - side * w * 0.72f, cy - h * 0.44f, lash)
-                  c.drawOval(rect, Paint(outline).apply { strokeWidth = R * 0.035f })
-                  c.drawArc(RectF(cx - w * 0.40f, cy - h * 0.05f, cx + w * 0.40f, cy + h * 0.55f),
+
+                  // Блики (3 слоя — премиальный глянец)
+                  p.color = Color.WHITE
+                  c.drawCircle(cx - irx * 0.38f, cy - iry * 0.42f, irx * 0.38f, p)
+                  c.drawCircle(cx + irx * 0.32f, cy + iry * 0.28f, irx * 0.16f, p)
+                  c.drawCircle(cx + irx * 0.18f, cy - iry * 0.52f, irx * 0.11f, p)
+                  // Мягкий ореол вокруг главного блика
+                  p.color = 0x55FFFFFF
+                  c.drawCircle(cx - irx * 0.38f, cy - iry * 0.42f, irx * 0.55f, p)
+
+                  // Ресницы — плотные и мягкие
+                  val lash = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                      color = 0xFF1E0C14.toInt(); style = Paint.Style.STROKE
+                      strokeWidth = R * 0.042f; strokeCap = Paint.Cap.ROUND
+                  }
+                  val lashArc = RectF(cx - w * 0.58f, cy - h * 0.62f, cx + w * 0.58f, cy + h * 0.12f)
+                  c.drawArc(lashArc, if (side < 0) 198f else 202f, 140f, false, lash)
+                  // Внешние реснички
+                  val outer = Paint(lash).apply { strokeWidth = R * 0.032f }
+                  c.drawLine(cx - side * w * 0.38f, cy - h * 0.28f, cx - side * w * 0.78f, cy - h * 0.48f, outer)
+                  c.drawLine(cx - side * w * 0.22f, cy - h * 0.38f, cx - side * w * 0.55f, cy - h * 0.58f, outer)
+                  // Контур глаза
+                  c.drawOval(rect, Paint(outline).apply { strokeWidth = R * 0.032f })
+                  // Нижнее веко
+                  c.drawArc(RectF(cx - w * 0.42f, cy - h * 0.02f, cx + w * 0.42f, cy + h * 0.52f),
                       25f, 130f, false, Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                          color = 0x883A2024.toInt(); style = Paint.Style.STROKE; strokeWidth = R * 0.022f; strokeCap = Paint.Cap.ROUND
+                          color = 0x66301820.toInt(); style = Paint.Style.STROKE; strokeWidth = R * 0.018f; strokeCap = Paint.Cap.ROUND
                       })
               }
 
@@ -2911,4 +2975,4 @@ jobs:
           gh release create "v${{ github.run_number }}" \
             app/build/outputs/apk/debug/app-debug.apk \
             --title "Anime Pet v11 build ${{ github.run_number }}" \
-            --notes "Desktop opacity 90%, premium vector launcher icon, stronger skin effects, unique traits per skin (freckles, flower/star/moon clips, leaves)"
+            --notes "v12: Premium chibi rendering — glossy multi-layer eyes, volume hair, soft face shading, unique faces & height per skin, kept all particle effects and traits"
