@@ -338,7 +338,8 @@ jobs:
               val ribbonDark: Int,
               val sockBand: Int,
               val shoe: Int,
-              val accent: Int
+              val accent: Int,
+              val heightScale: Float
           )
 
           object Skins {
@@ -352,7 +353,8 @@ jobs:
                       0xFFFF5C96.toInt(), 0xFFD43A75.toInt(),
                       0xFFFF4D8B.toInt(), 0xFFFFFFFF.toInt(),
                       0xFFFF2A70.toInt(), 0xFFA81248.toInt(),
-                      0xFFFF5C96.toInt(), 0xFF5E2434.toInt(), 0xFFFF5C96.toInt()
+                      0xFFFF5C96.toInt(), 0xFF5E2434.toInt(), 0xFFFF5C96.toInt(),
+                      0.95f
                   ),
                   AnimeSkin(
                       "Ocean", "пузырьки", "звезда и капелька", SkinEffect.OCEAN,
@@ -363,7 +365,8 @@ jobs:
                       0xFF3285E6.toInt(), 0xFF1D5EB3.toInt(),
                       0xFF2B78D9.toInt(), 0xFFFFFFFF.toInt(),
                       0xFF2860C7.toInt(), 0xFF113B80.toInt(),
-                      0xFF3285E6.toInt(), 0xFF1B3557.toInt(), 0xFF3285E6.toInt()
+                      0xFF3285E6.toInt(), 0xFF1B3557.toInt(), 0xFF3285E6.toInt(),
+                      1.05f
                   ),
                   AnimeSkin(
                       "Forest", "листья", "росток и цветок", SkinEffect.FOREST,
@@ -374,7 +377,8 @@ jobs:
                       0xFF3DA851.toInt(), 0xFF247537.toInt(),
                       0xFF359949.toInt(), 0xFFFFFFFF.toInt(),
                       0xFFFFB300.toInt(), 0xFFC48300.toInt(),
-                      0xFF3DA851.toInt(), 0xFF1F4A2B.toInt(), 0xFF3DA851.toInt()
+                      0xFF3DA851.toInt(), 0xFF1F4A2B.toInt(), 0xFF3DA851.toInt(),
+                      1.0f
                   ),
                   AnimeSkin(
                       "Lunar", "звёзды", "полумесяц на лбу", SkinEffect.LUNAR,
@@ -385,7 +389,8 @@ jobs:
                       0xFF8357CF.toInt(), 0xFF58349E.toInt(),
                       0xFF764BC4.toInt(), 0xFFFFFFFF.toInt(),
                       0xFFFFD54F.toInt(), 0xFFC09E1E.toInt(),
-                      0xFF8357CF.toInt(), 0xFF33254F.toInt(), 0xFF8357CF.toInt()
+                      0xFF8357CF.toInt(), 0xFF33254F.toInt(), 0xFF8357CF.toInt(),
+                      1.08f
                   ),
                   AnimeSkin(
                       "Sunset", "искры", "веснушки", SkinEffect.SUNSET,
@@ -396,7 +401,8 @@ jobs:
                       0xFFFF6F45.toInt(), 0xFFC9431E.toInt(),
                       0xFFFF6238.toInt(), 0xFFFFFFFF.toInt(),
                       0xFFE53935.toInt(), 0xFF9A110E.toInt(),
-                      0xFFFF6F45.toInt(), 0xFF4F2819.toInt(), 0xFFFF6F45.toInt()
+                      0xFFFF6F45.toInt(), 0xFF4F2819.toInt(), 0xFFFF6F45.toInt(),
+                      0.93f
                   )
               )
               const val PREFS = "pet_prefs"
@@ -817,6 +823,15 @@ jobs:
                   skirtSwing: Float,
                   ribSwing: Float
               ) {
+                  // Уникальные пропорции лица и рост по скину
+                  val hs = skin.heightScale
+                  val (faceWMul, faceHMul, eyeWMul, eyeHMul, eyeYOff, cheekRound) = when (skin.effect) {
+                      SkinEffect.SAKURA -> floatArrayOf(0.72f, 0.60f, 0.30f, 0.34f, 0.07f, 1.08f) // круглое милое
+                      SkinEffect.OCEAN  -> floatArrayOf(0.64f, 0.66f, 0.25f, 0.37f, 0.05f, 0.92f) // уже, длиннее
+                      SkinEffect.FOREST -> floatArrayOf(0.68f, 0.62f, 0.26f, 0.30f, 0.08f, 1.00f) // мягкий овал
+                      SkinEffect.LUNAR  -> floatArrayOf(0.62f, 0.68f, 0.23f, 0.39f, 0.04f, 0.88f) // элегантное узкое
+                      SkinEffect.SUNSET -> floatArrayOf(0.74f, 0.58f, 0.32f, 0.31f, 0.10f, 1.12f) // пухлое
+                  }
                   val outline = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                       color = 0xFF2A141A.toInt()
                       style = Paint.Style.STROKE
@@ -854,20 +869,21 @@ jobs:
                   drawTail(c, R, skin, isLeft = true, angleRad = tailL + sway, outline = outline)
                   drawTail(c, R, skin, isLeft = false, angleRad = tailR - sway, outline = outline)
 
-                  // 3. Ножки
+                  // 3. Ножки (рост влияет на длину)
                   val legSwing = if (running) sin(runPhase) * 0.22f * R else 0f
-                  drawLeg(c, -0.20f * R + legSwing, R, skin, outline)
-                  drawLeg(c, 0.20f * R - legSwing, R, skin, outline)
+                  drawLeg(c, -0.20f * R + legSwing, R, skin, outline, hs)
+                  drawLeg(c, 0.20f * R - legSwing, R, skin, outline, hs)
 
                   // 4. Юбка
                   c.save()
                   c.rotate(Math.toDegrees(skirtSwing.toDouble()).toFloat(), 0f, 0.38f * R)
+                  val skirtBot = 0.94f * hs
                   val skirt = Path().apply {
                       moveTo(-0.34f * R, 0.38f * R)
                       lineTo(0.34f * R, 0.38f * R)
-                      quadTo(0.55f * R, 0.65f * R, 0.64f * R, 0.94f * R)
-                      quadTo(0f, 1.04f * R, -0.64f * R, 0.94f * R)
-                      quadTo(-0.55f * R, 0.65f * R, -0.34f * R, 0.38f * R)
+                      quadTo(0.55f * R, 0.65f * R * hs, 0.64f * R, skirtBot * R)
+                      quadTo(0f, (skirtBot + 0.10f) * R, -0.64f * R, skirtBot * R)
+                      quadTo(-0.55f * R, 0.65f * R * hs, -0.34f * R, 0.38f * R)
                       close()
                   }
                   p.shader = LinearGradient(0f, 0.38f * R, 0f, 1.0f * R,
@@ -882,12 +898,12 @@ jobs:
                       color = 0x55FFFFFF; style = Paint.Style.STROKE; strokeWidth = R * 0.032f
                   }
                   for (i in -2..2) {
-                      c.drawLine(i * 0.13f * R, 0.44f * R, i * 0.23f * R, 0.95f * R,
+                      c.drawLine(i * 0.13f * R, 0.44f * R, i * 0.23f * R, skirtBot * R,
                           if (i % 2 == 0) foldDark else foldLight)
                   }
                   val hem = Path().apply {
-                      moveTo(-0.60f * R, 0.89f * R)
-                      quadTo(0f, 0.99f * R, 0.60f * R, 0.89f * R)
+                      moveTo(-0.60f * R, (skirtBot - 0.05f) * R)
+                      quadTo(0f, (skirtBot + 0.05f) * R, 0.60f * R, (skirtBot - 0.05f) * R)
                   }
                   c.drawPath(hem, Paint(Paint.ANTI_ALIAS_FLAG).apply {
                       color = Color.WHITE; style = Paint.Style.STROKE; strokeWidth = R * 0.055f; strokeCap = Paint.Cap.ROUND
@@ -950,17 +966,54 @@ jobs:
                       else -> drawArm(c, 0.34f * R, 0.02f * R, 0.52f * R, 0.36f * R, R, outline)
                   }
 
-                  // 7. Голова и лицо
-                  val hy = -0.78f * R
-                  val hrx = 0.68f * R
-                  val hry = 0.62f * R
+                  // 7. Голова и лицо (уникальная форма по скину)
+                  val hy = -0.78f * R * hs
+                  val hrx = faceWMul * R
+                  val hry = faceHMul * R
 
                   val face = Path().apply {
-                      moveTo(0f, hy - hry)
-                      cubicTo(hrx * 0.92f, hy - hry, hrx, hy - hry * 0.35f, hrx, hy + hry * 0.08f)
-                      cubicTo(hrx, hy + hry * 0.78f, hrx * 0.55f, hy + hry * 1.02f, 0f, hy + hry * 1.02f)
-                      cubicTo(-hrx * 0.55f, hy + hry * 1.02f, -hrx, hy + hry * 0.78f, -hrx, hy + hry * 0.08f)
-                      cubicTo(-hrx, hy - hry * 0.35f, -hrx * 0.92f, hy - hry, 0f, hy - hry)
+                      when (skin.effect) {
+                          SkinEffect.SAKURA -> {
+                              // Круглое милое лицо
+                              moveTo(0f, hy - hry)
+                              cubicTo(hrx * 0.95f, hy - hry, hrx * 1.02f, hy - hry * 0.25f, hrx, hy + hry * 0.15f)
+                              cubicTo(hrx * 0.98f, hy + hry * 0.85f, hrx * 0.50f, hy + hry * 1.08f, 0f, hy + hry * 1.08f)
+                              cubicTo(-hrx * 0.50f, hy + hry * 1.08f, -hrx * 0.98f, hy + hry * 0.85f, -hrx, hy + hry * 0.15f)
+                              cubicTo(-hrx * 1.02f, hy - hry * 0.25f, -hrx * 0.95f, hy - hry, 0f, hy - hry)
+                          }
+                          SkinEffect.OCEAN -> {
+                              // Более вытянутое, чуть угловатое
+                              moveTo(0f, hy - hry * 1.02f)
+                              cubicTo(hrx * 0.88f, hy - hry, hrx, hy - hry * 0.40f, hrx * 0.98f, hy + hry * 0.05f)
+                              cubicTo(hrx * 0.96f, hy + hry * 0.75f, hrx * 0.48f, hy + hry * 1.00f, 0f, hy + hry * 1.02f)
+                              cubicTo(-hrx * 0.48f, hy + hry * 1.00f, -hrx * 0.96f, hy + hry * 0.75f, -hrx * 0.98f, hy + hry * 0.05f)
+                              cubicTo(-hrx, hy - hry * 0.40f, -hrx * 0.88f, hy - hry, 0f, hy - hry * 1.02f)
+                          }
+                          SkinEffect.FOREST -> {
+                              // Мягкий овал
+                              moveTo(0f, hy - hry)
+                              cubicTo(hrx * 0.90f, hy - hry, hrx, hy - hry * 0.32f, hrx, hy + hry * 0.10f)
+                              cubicTo(hrx, hy + hry * 0.80f, hrx * 0.52f, hy + hry * 1.04f, 0f, hy + hry * 1.04f)
+                              cubicTo(-hrx * 0.52f, hy + hry * 1.04f, -hrx, hy + hry * 0.80f, -hrx, hy + hry * 0.10f)
+                              cubicTo(-hrx, hy - hry * 0.32f, -hrx * 0.90f, hy - hry, 0f, hy - hry)
+                          }
+                          SkinEffect.LUNAR -> {
+                              // Узкое элегантное
+                              moveTo(0f, hy - hry * 1.05f)
+                              cubicTo(hrx * 0.85f, hy - hry, hrx * 0.98f, hy - hry * 0.45f, hrx * 0.96f, hy + hry * 0.02f)
+                              cubicTo(hrx * 0.94f, hy + hry * 0.72f, hrx * 0.42f, hy + hry * 1.00f, 0f, hy + hry * 1.00f)
+                              cubicTo(-hrx * 0.42f, hy + hry * 1.00f, -hrx * 0.94f, hy + hry * 0.72f, -hrx * 0.96f, hy + hry * 0.02f)
+                              cubicTo(-hrx * 0.98f, hy - hry * 0.45f, -hrx * 0.85f, hy - hry, 0f, hy - hry * 1.05f)
+                          }
+                          SkinEffect.SUNSET -> {
+                              // Пухлое круглое
+                              moveTo(0f, hy - hry * 0.95f)
+                              cubicTo(hrx * 0.98f, hy - hry, hrx * 1.05f, hy - hry * 0.20f, hrx * 1.02f, hy + hry * 0.20f)
+                              cubicTo(hrx, hy + hry * 0.90f, hrx * 0.55f, hy + hry * 1.12f, 0f, hy + hry * 1.12f)
+                              cubicTo(-hrx * 0.55f, hy + hry * 1.12f, -hrx, hy + hry * 0.90f, -hrx * 1.02f, hy + hry * 0.20f)
+                              cubicTo(-hrx * 1.05f, hy - hry * 0.20f, -hrx * 0.98f, hy - hry, 0f, hy - hry * 0.95f)
+                          }
+                      }
                       close()
                   }
                   p.shader = RadialGradient(0f, hy + 0.08f * R, hrx * 1.15f,
@@ -970,18 +1023,21 @@ jobs:
                   p.shader = null
                   c.drawPath(face, outline)
 
-                  // Румянец
+                  // Румянец (подстраивается под форму лица)
                   p.color = if (skin.effect == SkinEffect.SUNSET) 0x77FF6B4A.toInt() else 0x55FF5C85
-                  c.drawOval(RectF(-0.56f * R, hy + 0.26f * R, -0.32f * R, hy + 0.39f * R), p)
-                  c.drawOval(RectF(0.32f * R, hy + 0.26f * R, 0.56f * R, hy + 0.39f * R), p)
+                  val bx = hrx * 0.78f
+                  val by1 = hy + hry * 0.42f
+                  val by2 = hy + hry * 0.62f
+                  c.drawOval(RectF(-bx - 0.08f * R, by1, -bx + 0.16f * R, by2), p)
+                  c.drawOval(RectF(bx - 0.16f * R, by1, bx + 0.08f * R, by2), p)
                   val blushLine = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                       color = if (skin.effect == SkinEffect.SUNSET) 0xBBFF5533.toInt() else 0x99FF4D7D.toInt()
                       style = Paint.Style.STROKE; strokeWidth = R * 0.025f; strokeCap = Paint.Cap.ROUND
                   }
                   for (i in 0..2) {
                       val ox = i * 0.05f * R
-                      c.drawLine(-0.50f * R + ox, hy + 0.29f * R, -0.46f * R + ox, hy + 0.36f * R, blushLine)
-                      c.drawLine(0.38f * R + ox, hy + 0.29f * R, 0.42f * R + ox, hy + 0.36f * R, blushLine)
+                      c.drawLine(-bx + ox, by1 + 0.03f * R, -bx + 0.04f * R + ox, by2 - 0.03f * R, blushLine)
+                      c.drawLine(bx - 0.12f * R + ox, by1 + 0.03f * R, bx - 0.08f * R + ox, by2 - 0.03f * R, blushLine)
                   }
 
                   // Уникальные черты лица по скинам
@@ -1060,8 +1116,8 @@ jobs:
                       }
                   }
 
-                  val ey = hy + 0.08f * R
-                  val ex = 0.28f * R
+                  val ey = hy + eyeYOff * R
+                  val ex = (faceWMul * 0.42f) * R   // расстояние глаз зависит от ширины лица
                   val closed = isBlinking || state == 4 || state == 6
                   val happy = state == 3 || state == 2
                   val wide = state == 5 || state == 7 || state == 3
@@ -1073,8 +1129,9 @@ jobs:
                       drawClosedEye(c, -ex, ey, R, true, thinOutline)
                       drawClosedEye(c, ex, ey, R, true, thinOutline)
                   } else {
-                      drawEye(c, -ex, ey, R, -1, skin, wide, outline)
-                      drawEye(c, ex, ey, R, 1, skin, wide, outline)
+                      // Передаём уникальные размеры глаз через временные поля skin-эффекта
+                      drawEye(c, -ex, ey, R, -1, skin, wide, outline, eyeWMul, eyeHMul)
+                      drawEye(c, ex, ey, R, 1, skin, wide, outline, eyeWMul, eyeHMul)
                   }
 
                   if (state == 3) {
@@ -1091,18 +1148,75 @@ jobs:
                       drawStar(c, ex, ey, 0.09f * R, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFF59D.toInt() })
                   }
 
-                  // 8. Чёлка
+                  // 8. Чёлка (уникальная форма по скину)
                   val bangs = Path().apply {
-                      moveTo(-0.70f * R, -0.82f * R)
-                      cubicTo(-0.74f * R, -1.26f * R, -0.38f * R, -1.46f * R, 0f, -1.46f * R)
-                      cubicTo(0.38f * R, -1.46f * R, 0.74f * R, -1.26f * R, 0.70f * R, -0.82f * R)
-                      lineTo(0.56f * R, -0.86f * R)
-                      quadTo(0.50f * R, -0.98f * R, 0.36f * R, -0.91f * R)
-                      quadTo(0.24f * R, -1.04f * R, 0.10f * R, -0.91f * R)
-                      quadTo(0f, -1.06f * R, -0.10f * R, -0.91f * R)
-                      quadTo(-0.24f * R, -1.04f * R, -0.36f * R, -0.91f * R)
-                      quadTo(-0.50f * R, -0.98f * R, -0.56f * R, -0.86f * R)
-                      close()
+                      when (skin.effect) {
+                          SkinEffect.SAKURA -> {
+                              // Мягкая объёмная чёлка с тремя прядями
+                              moveTo(-0.72f * R, -0.80f * R)
+                              cubicTo(-0.76f * R, -1.28f * R, -0.40f * R, -1.50f * R, 0f, -1.50f * R)
+                              cubicTo(0.40f * R, -1.50f * R, 0.76f * R, -1.28f * R, 0.72f * R, -0.80f * R)
+                              lineTo(0.58f * R, -0.84f * R)
+                              quadTo(0.52f * R, -1.00f * R, 0.38f * R, -0.90f * R)
+                              quadTo(0.26f * R, -1.08f * R, 0.12f * R, -0.90f * R)
+                              quadTo(0f, -1.12f * R, -0.12f * R, -0.90f * R)
+                              quadTo(-0.26f * R, -1.08f * R, -0.38f * R, -0.90f * R)
+                              quadTo(-0.52f * R, -1.00f * R, -0.58f * R, -0.84f * R)
+                              close()
+                          }
+                          SkinEffect.OCEAN -> {
+                              // Более прямая, с боковым сдвигом
+                              moveTo(-0.68f * R, -0.84f * R)
+                              cubicTo(-0.72f * R, -1.22f * R, -0.36f * R, -1.42f * R, 0.02f * R, -1.44f * R)
+                              cubicTo(0.42f * R, -1.44f * R, 0.72f * R, -1.24f * R, 0.68f * R, -0.84f * R)
+                              lineTo(0.54f * R, -0.88f * R)
+                              quadTo(0.48f * R, -0.96f * R, 0.34f * R, -0.92f * R)
+                              quadTo(0.20f * R, -1.00f * R, 0.06f * R, -0.92f * R)
+                              quadTo(-0.08f * R, -1.02f * R, -0.20f * R, -0.92f * R)
+                              quadTo(-0.34f * R, -1.00f * R, -0.46f * R, -0.92f * R)
+                              quadTo(-0.56f * R, -0.96f * R, -0.54f * R, -0.86f * R)
+                              close()
+                          }
+                          SkinEffect.FOREST -> {
+                              // Натуральная слегка растрёпанная
+                              moveTo(-0.70f * R, -0.82f * R)
+                              cubicTo(-0.74f * R, -1.24f * R, -0.38f * R, -1.44f * R, 0f, -1.46f * R)
+                              cubicTo(0.38f * R, -1.46f * R, 0.74f * R, -1.24f * R, 0.70f * R, -0.82f * R)
+                              lineTo(0.55f * R, -0.86f * R)
+                              quadTo(0.48f * R, -0.94f * R, 0.35f * R, -0.88f * R)
+                              quadTo(0.22f * R, -1.02f * R, 0.08f * R, -0.88f * R)
+                              quadTo(-0.02f * R, -1.06f * R, -0.12f * R, -0.90f * R)
+                              quadTo(-0.26f * R, -1.04f * R, -0.38f * R, -0.90f * R)
+                              quadTo(-0.50f * R, -0.96f * R, -0.56f * R, -0.86f * R)
+                              close()
+                          }
+                          SkinEffect.LUNAR -> {
+                              // Гладкая длинная элегантная
+                              moveTo(-0.66f * R, -0.86f * R)
+                              cubicTo(-0.70f * R, -1.30f * R, -0.34f * R, -1.52f * R, 0f, -1.54f * R)
+                              cubicTo(0.34f * R, -1.52f * R, 0.70f * R, -1.30f * R, 0.66f * R, -0.86f * R)
+                              lineTo(0.52f * R, -0.90f * R)
+                              quadTo(0.44f * R, -1.02f * R, 0.30f * R, -0.94f * R)
+                              quadTo(0.18f * R, -1.10f * R, 0.04f * R, -0.94f * R)
+                              quadTo(-0.08f * R, -1.10f * R, -0.20f * R, -0.94f * R)
+                              quadTo(-0.34f * R, -1.02f * R, -0.46f * R, -0.94f * R)
+                              quadTo(-0.54f * R, -0.98f * R, -0.52f * R, -0.88f * R)
+                              close()
+                          }
+                          SkinEffect.SUNSET -> {
+                              // Короткая игривая
+                              moveTo(-0.74f * R, -0.78f * R)
+                              cubicTo(-0.78f * R, -1.18f * R, -0.42f * R, -1.36f * R, 0f, -1.38f * R)
+                              cubicTo(0.42f * R, -1.36f * R, 0.78f * R, -1.18f * R, 0.74f * R, -0.78f * R)
+                              lineTo(0.60f * R, -0.82f * R)
+                              quadTo(0.54f * R, -0.92f * R, 0.40f * R, -0.86f * R)
+                              quadTo(0.28f * R, -0.98f * R, 0.14f * R, -0.86f * R)
+                              quadTo(0f, -1.00f * R, -0.14f * R, -0.86f * R)
+                              quadTo(-0.28f * R, -0.98f * R, -0.40f * R, -0.86f * R)
+                              quadTo(-0.54f * R, -0.92f * R, -0.60f * R, -0.82f * R)
+                              close()
+                          }
+                      }
                   }
                   p.shader = LinearGradient(0f, -1.47f * R, 0f, -0.84f * R,
                       intArrayOf(skin.hairTop, skin.hairMain, skin.hairDark), null, Shader.TileMode.CLAMP)
@@ -1251,17 +1365,21 @@ jobs:
                   c.restore()
               }
 
-              private fun drawLeg(c: Canvas, x: Float, R: Float, skin: AnimeSkin, outline: Paint) {
+              private fun drawLeg(c: Canvas, x: Float, R: Float, skin: AnimeSkin, outline: Paint, hs: Float = 1f) {
                   val legSkin = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFE3CE.toInt() }
-                  c.drawRoundRect(RectF(x - 0.105f * R, 0.86f * R, x + 0.105f * R, 1.12f * R), 0.06f * R, 0.06f * R, legSkin)
-                  c.drawRoundRect(RectF(x - 0.105f * R, 0.86f * R, x + 0.105f * R, 1.12f * R), 0.06f * R, 0.06f * R, outline)
-                  c.drawRoundRect(RectF(x - 0.112f * R, 1.02f * R, x + 0.112f * R, 1.30f * R), 0.055f * R, 0.055f * R, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE })
-                  c.drawRoundRect(RectF(x - 0.112f * R, 1.02f * R, x + 0.112f * R, 1.10f * R), 0.03f * R, 0.03f * R, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = skin.sockBand })
-                  c.drawRoundRect(RectF(x - 0.112f * R, 1.02f * R, x + 0.112f * R, 1.30f * R), 0.055f * R, 0.055f * R, outline)
-                  val shoe = RectF(x - 0.16f * R, 1.24f * R, x + 0.20f * R, 1.40f * R)
+                  val y0 = 0.86f * R
+                  val y1 = (0.86f + 0.26f * hs) * R
+                  val y2 = (0.86f + 0.44f * hs) * R
+                  val y3 = (0.86f + 0.54f * hs) * R
+                  c.drawRoundRect(RectF(x - 0.105f * R, y0, x + 0.105f * R, y1), 0.06f * R, 0.06f * R, legSkin)
+                  c.drawRoundRect(RectF(x - 0.105f * R, y0, x + 0.105f * R, y1), 0.06f * R, 0.06f * R, outline)
+                  c.drawRoundRect(RectF(x - 0.112f * R, y1 - 0.08f * R, x + 0.112f * R, y2), 0.055f * R, 0.055f * R, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE })
+                  c.drawRoundRect(RectF(x - 0.112f * R, y1 - 0.08f * R, x + 0.112f * R, y1), 0.03f * R, 0.03f * R, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = skin.sockBand })
+                  c.drawRoundRect(RectF(x - 0.112f * R, y1 - 0.08f * R, x + 0.112f * R, y2), 0.055f * R, 0.055f * R, outline)
+                  val shoe = RectF(x - 0.16f * R, y2 - 0.06f * R, x + 0.20f * R, y3)
                   c.drawOval(shoe, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = skin.shoe })
                   c.drawOval(shoe, outline)
-                  c.drawOval(RectF(x - 0.04f * R, 1.30f * R, x + 0.10f * R, 1.35f * R), Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE })
+                  c.drawOval(RectF(x - 0.04f * R, y2 + 0.02f * R, x + 0.10f * R, y2 + 0.08f * R), Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE })
               }
 
               private fun drawArm(c: Canvas, x1: Float, y1: Float, x2: Float, y2: Float, R: Float, outline: Paint) {
@@ -1307,9 +1425,10 @@ jobs:
                   c.drawCircle(cx - size * 0.10f, cy - size * 0.10f, size * 0.08f, p)
               }
 
-              private fun drawEye(c: Canvas, cx: Float, cy: Float, R: Float, side: Int, skin: AnimeSkin, wide: Boolean, outline: Paint) {
-                  val w = (if (wide) 0.29f else 0.26f) * R
-                  val h = (if (wide) 0.36f else 0.32f) * R
+              private fun drawEye(c: Canvas, cx: Float, cy: Float, R: Float, side: Int, skin: AnimeSkin, wide: Boolean, outline: Paint,
+                                   eyeWMul: Float = 0.26f, eyeHMul: Float = 0.32f) {
+                  val w = (if (wide) eyeWMul * 1.12f else eyeWMul) * R
+                  val h = (if (wide) eyeHMul * 1.12f else eyeHMul) * R
                   val rect = RectF(cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2)
                   val p = Paint(Paint.ANTI_ALIAS_FLAG)
 
