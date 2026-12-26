@@ -72,8 +72,8 @@ jobs:
                   applicationId "com.example.overlaypet"
                   minSdk 26
                   targetSdk 34
-                  versionCode 15
-                  versionName "12.1"
+                  versionCode 16
+                  versionName "12.2"
               }
               buildTypes { release { minifyEnabled false } }
               compileOptions {
@@ -105,7 +105,7 @@ jobs:
               </queries>
 
               <application
-                  android:label="Anime Pet"
+                  android:label="Block Pet"
                   android:icon="@mipmap/ic_launcher"
                   android:roundIcon="@mipmap/ic_launcher_round"
                   android:theme="@style/Theme.AppCompat.Light.NoActionBar">
@@ -126,7 +126,7 @@ jobs:
                   <service
                       android:name=".NotificationListener"
                       android:exported="true"
-                      android:label="Anime Pet Listener"
+                      android:label="Block Pet Listener"
                       android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
                       <intent-filter>
                           <action android:name="android.service.notification.NotificationListenerService"/>
@@ -135,7 +135,7 @@ jobs:
                   <service
                       android:name=".PetAccessibilityService"
                       android:exported="true"
-                      android:label="Anime Pet Smart Grab"
+                      android:label="Block Pet Item Pickup"
                       android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
                       <intent-filter>
                           <action android:name="android.accessibilityservice.AccessibilityService"/>
@@ -197,64 +197,33 @@ jobs:
           cat > app/src/main/res/drawable/ic_launcher_foreground.xml << 'EOF'
           <?xml version="1.0" encoding="utf-8"?>
           <vector xmlns:android="http://schemas.android.com/apk/res/android"
-              xmlns:aapt="http://schemas.android.com/aapt"
               android:width="108dp"
               android:height="108dp"
               android:viewportWidth="108"
               android:viewportHeight="108">
-              <!-- Back hair -->
-              <path android:pathData="M28,52 C24,32 34,20 54,20 C74,20 84,32 80,52 C84,66 80,82 72,88 L36,88 C28,82 24,66 28,52 Z"
-                  android:fillColor="#FF6B9D"/>
-              <!-- Twin tails -->
-              <path android:pathData="M28,42 C16,44 14,62 20,78 C24,86 30,86 32,80 C28,66 30,52 34,46 Z"
-                  android:fillColor="#FF4D8B"/>
-              <path android:pathData="M80,42 C92,44 94,62 88,78 C84,86 78,86 76,80 C80,66 78,52 74,46 Z"
-                  android:fillColor="#FF4D8B"/>
-              <!-- Face -->
-              <path android:pathData="M36,50 C36,38 44,32 54,32 C64,32 72,38 72,50 C72,64 64,74 54,74 C44,74 36,64 36,50 Z"
-                  android:fillColor="#FFF0E0"/>
-              <!-- Bangs -->
-              <path android:pathData="M32,50 C32,32 42,24 54,24 C66,24 76,32 76,50 L68,48 C66,40 62,38 58,44 C54,38 50,38 46,44 C42,38 38,40 36,48 Z"
-                  android:fillColor="#FF8AB8"/>
-              <!-- Left eye -->
-              <path android:pathData="M42,52 m-5.5,0 a5.5,6.5 0,1 1,11 0 a5.5,6.5 0,1 1,-11 0"
-                  android:fillColor="#FFFFFFFF"/>
-              <path android:pathData="M42,52 m-3.6,0 a3.6,4.6 0,1 1,7.2 0 a3.6,4.6 0,1 1,-7.2 0"
-                  android:fillColor="#FF4D88"/>
-              <path android:pathData="M42,52 m-1.8,0 a1.8,2.3 0,1 1,3.6 0 a1.8,2.3 0,1 1,-3.6 0"
-                  android:fillColor="#FF180C16"/>
-              <path android:pathData="M40.2,49.5 m-1.2,0 a1.2,1.2 0,1 1,2.4 0 a1.2,1.2 0,1 1,-2.4 0"
-                  android:fillColor="#FFFFFFFF"/>
-              <!-- Right eye -->
-              <path android:pathData="M66,52 m-5.5,0 a5.5,6.5 0,1 1,11 0 a5.5,6.5 0,1 1,-11 0"
-                  android:fillColor="#FFFFFFFF"/>
-              <path android:pathData="M66,52 m-3.6,0 a3.6,4.6 0,1 1,7.2 0 a3.6,4.6 0,1 1,-7.2 0"
-                  android:fillColor="#FF4D88"/>
-              <path android:pathData="M66,52 m-1.8,0 a1.8,2.3 0,1 1,3.6 0 a1.8,2.3 0,1 1,-3.6 0"
-                  android:fillColor="#FF180C16"/>
-              <path android:pathData="M64.2,49.5 m-1.2,0 a1.2,1.2 0,1 1,2.4 0 a1.2,1.2 0,1 1,-2.4 0"
-                  android:fillColor="#FFFFFFFF"/>
-              <!-- Blush -->
-              <path android:pathData="M39,59 m-3,0 a3,1.8 0,1 1,6 0 a3,1.8 0,1 1,-6 0"
-                  android:fillColor="#66FF5C85"/>
-              <path android:pathData="M69,59 m-3,0 a3,1.8 0,1 1,6 0 a3,1.8 0,1 1,-6 0"
-                  android:fillColor="#66FF5C85"/>
-              <!-- Smile -->
-              <path android:pathData="M51,63 Q54,66 57,63"
-                  android:strokeColor="#FF3A2024" android:strokeWidth="1.6"
-                  android:strokeLineCap="round" android:fillColor="#00000000"/>
-              <!-- Ribbon bow -->
-              <path android:pathData="M54,28 L44,22 L44,34 Z"
-                  android:fillColor="#FFFF2E73"/>
-              <path android:pathData="M54,28 L64,22 L64,34 Z"
-                  android:fillColor="#FFFF2E73"/>
-              <path android:pathData="M54,28 m-3,0 a3,3 0,1 1,6 0 a3,3 0,1 1,-6 0"
-                  android:fillColor="#FFFFD6EC"/>
-              <!-- Sparkles -->
-              <path android:pathData="M22,24 L24,30 L30,32 L24,34 L22,40 L20,34 L14,32 L20,30 Z"
-                  android:fillColor="#FFFFF59D"/>
-              <path android:pathData="M86,66 L87.5,70 L91.5,71.5 L87.5,73 L86,77 L84.5,73 L80.5,71.5 L84.5,70 Z"
-                  android:fillColor="#FFFFF59D"/>
+              <!-- Original pixel-art companion: emerald block with a friendly mob face -->
+              <path android:pathData="M54,12 L86,30 L86,76 L54,96 L22,76 L22,30 Z"
+                  android:fillColor="#FF123D32"/>
+              <path android:pathData="M54,12 L86,30 L54,49 L22,30 Z"
+                  android:fillColor="#FF70E6A4"/>
+              <path android:pathData="M22,30 L54,49 L54,96 L22,76 Z"
+                  android:fillColor="#FF16845D"/>
+              <path android:pathData="M54,49 L86,30 L86,76 L54,96 Z"
+                  android:fillColor="#FF20B879"/>
+              <path android:pathData="M32,53 L44,53 L44,65 L32,65 Z"
+                  android:fillColor="#FF08251F"/>
+              <path android:pathData="M64,53 L76,53 L76,65 L64,65 Z"
+                  android:fillColor="#FF08251F"/>
+              <path android:pathData="M44,69 L64,69 L64,77 L70,77 L70,85 L38,85 L38,77 L44,77 Z"
+                  android:fillColor="#FF08251F"/>
+              <path android:pathData="M27,34 L48,47 L48,53 L27,41 Z"
+                  android:fillColor="#88FFFFFF"/>
+              <path android:pathData="M59,49 L81,36 L81,42 L59,55 Z"
+                  android:fillColor="#55FFFFFF"/>
+              <path android:pathData="M54,12 L86,30 L86,76 L54,96 L22,76 L22,30 Z"
+                  android:strokeColor="#FFD5FFE8"
+                  android:strokeWidth="2"
+                  android:fillColor="#00000000"/>
           </vector>
           EOF
 
@@ -270,7 +239,7 @@ jobs:
 
           cat > app/src/main/res/values/strings.xml << 'EOF'
           <resources>
-              <string name="app_name">Anime Pet</string>
+              <string name="app_name">Block Pet</string>
               <string name="acc_desc">Allows the pet to see real app icons and text on screen for visual interaction</string>
           </resources>
           EOF
@@ -839,16 +808,16 @@ jobs:
                   val eyeYOff = faceParams[4]
                   val cheekRound = faceParams[5]
                   val outline = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                      color = 0xFF2A141A.toInt()
+                      color = 0xFF3D242C.toInt()
                       style = Paint.Style.STROKE
-                      strokeWidth = (R * 0.042f).coerceAtLeast(1.8f)
+                      strokeWidth = (R * 0.038f).coerceAtLeast(1.6f)
                       strokeJoin = Paint.Join.ROUND
                       strokeCap = Paint.Cap.ROUND
                   }
                   val thinOutline = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                      color = 0xFF2A141A.toInt()
+                      color = 0xFF3D242C.toInt()
                       style = Paint.Style.STROKE
-                      strokeWidth = (R * 0.028f).coerceAtLeast(1.2f)
+                      strokeWidth = (R * 0.024f).coerceAtLeast(1.1f)
                       strokeJoin = Paint.Join.ROUND
                       strokeCap = Paint.Cap.ROUND
                   }
@@ -1035,22 +1004,16 @@ jobs:
                       }
                       close()
                   }
-                  p.shader = RadialGradient(-hrx * 0.15f, hy - hry * 0.15f, hrx * 1.35f,
-                      intArrayOf(0xFFFFF8F2.toInt(), 0xFFFFE8D6.toInt(), 0xFFFFD0B8.toInt(), 0xFFFFC0A0.toInt()),
-                      floatArrayOf(0f, 0.40f, 0.78f, 1f), Shader.TileMode.CLAMP)
+                  p.shader = RadialGradient(-hrx * 0.18f, hy - hry * 0.20f, hrx * 1.40f,
+                      intArrayOf(0xFFFFFBF7.toInt(), 0xFFFFF0E4.toInt(), 0xFFFFE0CC.toInt(), 0xFFFFD4BC.toInt()),
+                      floatArrayOf(0f, 0.35f, 0.75f, 1f), Shader.TileMode.CLAMP)
                   c.drawPath(face, p)
                   p.shader = null
                   c.drawPath(face, outline)
 
-                  // Мягкая тень под подбородком (объём)
-                  val chinShadow = Paint(Paint.ANTI_ALIAS_FLAG)
-                  chinShadow.shader = RadialGradient(0f, hy + hry * 0.85f, hrx * 0.9f,
-                      intArrayOf(0x28000000, 0x00000000), floatArrayOf(0f, 1f), Shader.TileMode.CLAMP)
-                  c.drawOval(RectF(-hrx * 0.7f, hy + hry * 0.55f, hrx * 0.7f, hy + hry * 1.25f), chinShadow)
-                  chinShadow.shader = null
-
+                  
                   // Румянец (подстраивается под форму лица)
-                  p.color = if (skin.effect == SkinEffect.SUNSET) 0x77FF6B4A.toInt() else 0x55FF5C85
+                  p.color = if (skin.effect == SkinEffect.SUNSET) 0x55FF8B6A.toInt() else 0x40FF7A9A
                   val bx = hrx * 0.78f
                   val by1 = hy + hry * 0.42f
                   val by2 = hy + hry * 0.62f
@@ -1289,6 +1252,21 @@ jobs:
                   }, shine2)
                   c.restore()
 
+                  // Fine strand highlights add depth and a more premium material finish.
+                  val strandPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                      color = 0x66FFFFFF
+                      style = Paint.Style.STROKE
+                      strokeWidth = R * 0.022f
+                      strokeCap = Paint.Cap.ROUND
+                  }
+                  c.drawPath(Path().apply {
+                      moveTo(-0.61f * R, -0.58f * R)
+                      quadTo(-0.67f * R, -0.20f * R, -0.55f * R, 0.02f * R)
+                  }, strandPaint)
+                  c.drawPath(Path().apply {
+                      moveTo(0.61f * R, -0.58f * R)
+                      quadTo(0.67f * R, -0.20f * R, 0.55f * R, 0.02f * R)
+                  }, strandPaint)
                   c.drawPath(bangs, outline)
                   c.drawPath(lockL, thinOutline)
                   c.drawPath(lockR, thinOutline)
@@ -1490,19 +1468,20 @@ jobs:
                   val irx = w * 0.44f
                   val iry = h * 0.50f
                   val irisRect = RectF(cx - irx, cy - iry * 0.82f, cx + irx, cy + iry * 1.02f)
-                  p.shader = RadialGradient(cx, cy - iry * 0.12f, irx * 1.2f,
-                      intArrayOf(skin.eyeGlow, skin.eyeBottom, skin.eyeTop),
-                      floatArrayOf(0f, 0.45f, 1f), Shader.TileMode.CLAMP)
+                  // Центр радужки — почти белый glow, потом цвет скина
+                  p.shader = RadialGradient(cx, cy - iry * 0.10f, irx * 1.25f,
+                      intArrayOf(0xFFFFFFF8.toInt(), skin.eyeGlow, skin.eyeBottom, skin.eyeTop),
+                      floatArrayOf(0f, 0.22f, 0.55f, 1f), Shader.TileMode.CLAMP)
                   c.drawOval(irisRect, p)
                   p.shader = null
-                  // Тонкое кольцо
+                  // Очень тонкое кольцо
                   c.drawOval(irisRect, Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                      color = 0x55120818.toInt(); style = Paint.Style.STROKE; strokeWidth = R * 0.014f
+                      color = 0x33120818.toInt(); style = Paint.Style.STROKE; strokeWidth = R * 0.012f
                   })
 
-                  // Зрачок — компактный, не забивает глаз
-                  p.color = 0xFF1A0C14.toInt()
-                  val pr = irx * 0.38f
+                  // Зрачок — маленький
+                  p.color = 0xFF221018.toInt()
+                  val pr = irx * 0.30f
                   c.drawOval(RectF(cx - pr * 0.85f, cy - pr * 0.9f, cx + pr * 0.85f, cy + pr * 1.05f), p)
                   if (skin.effect == SkinEffect.LUNAR) {
                       drawStar(c, cx, cy, irx * 0.26f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFF8D0.toInt() })
@@ -1753,7 +1732,7 @@ jobs:
                   textSize = 18f
                   setTextColor(Color.WHITE)
                   gravity = Gravity.CENTER
-                  typeface = Typeface.create("sans-serif-black", Typeface.BOLD)
+                  typeface = Typeface.create("monospace", Typeface.BOLD)
                   background = GradientDrawable().apply {
                       orientation = GradientDrawable.Orientation.LEFT_RIGHT
                       colors = intArrayOf(gradStart, gradEnd)
@@ -1832,15 +1811,15 @@ jobs:
                       setPadding(dp(18), dp(18), dp(18), dp(16))
                   }
                   titleCard.addView(TextView(this).apply {
-                      text = "✨  ANIME PET  ✨"
+                      text = "⛏  BLOCK PET  ⛏"
                       textSize = 24f
                       setTextColor(Color.WHITE)
-                      typeface = Typeface.create("sans-serif-black", Typeface.BOLD)
+                      typeface = Typeface.create("monospace", Typeface.BOLD)
                       gravity = Gravity.CENTER
                       setShadowLayer(4f, 0f, 2f, 0x66000000)
                   })
                   titleCard.addView(TextView(this).apply {
-                      text = "LIVE CHIBI COMPANION • REAL APP ICONS • PHYSICS"
+                      text = "A LITTLE MOB FOR YOUR HOME SCREEN"
                       textSize = 10.5f
                       setTextColor(0xFFFFE4F2.toInt())
                       typeface = Typeface.DEFAULT_BOLD
@@ -1873,7 +1852,7 @@ jobs:
                   previewCard.addView(effectLabel)
 
                   previewCard.addView(TextView(this).apply {
-                      text = "🎀  CHARACTER SKIN"
+                      text = "🧱  SKIN SELECT"
                       textSize = 12.5f
                       setTextColor(0xFFFFB7E0.toInt())
                       typeface = Typeface.DEFAULT_BOLD
@@ -1921,32 +1900,32 @@ jobs:
                       background = glassCard()
                       setPadding(dp(16), dp(16), dp(16), dp(16))
                   }
-                  startBtnView = bigButton("🚀   LAUNCH COMPANION", 0xFFFF5FA2.toInt(), 0xFF7B4DFF.toInt())
+                  startBtnView = bigButton("▶   SPAWN PET", 0xFFFF5FA2.toInt(), 0xFF7B4DFF.toInt())
                   startBtnView.setOnClickListener {
                       if (!Settings.canDrawOverlays(this@MainActivity)) {
                           startActivity(Intent(
                               Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
                               Uri.parse("package:$packageName")
                           ))
-                          Toast.makeText(this@MainActivity, "Turn on Display over other apps, then tap LAUNCH", Toast.LENGTH_LONG).show()
+                          Toast.makeText(this@MainActivity, "Enable Display over other apps, then tap SPAWN", Toast.LENGTH_LONG).show()
                       } else {
                           startForegroundService(Intent(this@MainActivity, OverlayService::class.java).apply {
                               action = OverlayService.ACTION_START
                           })
-                          statusText.text = "Companion is live! Minimize app 🌸"
-                          Toast.makeText(this@MainActivity, "Companion launched!", Toast.LENGTH_SHORT).show()
+                          statusText.text = "Your pet has spawned! Minimize the app."
+                          Toast.makeText(this@MainActivity, "Pet spawned!", Toast.LENGTH_SHORT).show()
                       }
                   }
                   controlsCard.addView(startBtnView)
                   controlsCard.addView(Space(this).apply { layoutParams = LinearLayout.LayoutParams(1, dp(10)) })
 
-                  stopBtnView = bigButton("⏹   STOP COMPANION", 0xFFFF416C.toInt(), 0xFF9B1B30.toInt()).apply {
+                  stopBtnView = bigButton("■   DESPAWN PET", 0xFFFF416C.toInt(), 0xFF9B1B30.toInt()).apply {
                       setPadding(dp(18), dp(14), dp(18), dp(14))
                       textSize = 16f
                   }
                   stopBtnView.setOnClickListener {
                       stopService(Intent(this@MainActivity, OverlayService::class.java))
-                      statusText.text = "Companion stopped."
+                      statusText.text = "Pet despawned."
                   }
                   controlsCard.addView(stopBtnView)
                   controlsCard.addView(Space(this).apply { layoutParams = LinearLayout.LayoutParams(1, dp(10)) })
@@ -1966,7 +1945,7 @@ jobs:
                       setPadding(dp(14), dp(14), dp(14), dp(14))
                   }
                   permCard.addView(TextView(this).apply {
-                      text = "⚙️  PERMISSIONS & ACCESS"
+                      text = "⚙  WORLD SETTINGS"
                       textSize = 12.5f
                       setTextColor(0xFFFFB7E0.toInt())
                       typeface = Typeface.DEFAULT_BOLD
@@ -1976,7 +1955,7 @@ jobs:
 
                   permOverlayStatus = TextView(this)
                   val rowOverlay = makePermRow(
-                      "Display Overlay", "Draw character on top of other apps",
+                      "Display Overlay", "Let your pet roam above other apps",
                       permOverlayStatus
                   ) {
                       startActivity(Intent(
@@ -1989,10 +1968,10 @@ jobs:
 
                   permAccStatus = TextView(this)
                   val rowAcc = makePermRow(
-                      "Smart Icon Grab", "Accessibility — pet sees real app icons",
+                      "Item Pickup", "Let your pet collect app icons",
                       permAccStatus
                   ) {
-                      Toast.makeText(this@MainActivity, "Enable: Anime Pet Smart Grab", Toast.LENGTH_LONG).show()
+                      Toast.makeText(this@MainActivity, "Enable: Block Pet Item Pickup", Toast.LENGTH_LONG).show()
                       startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
                   }
                   permCard.addView(rowAcc)
@@ -2000,7 +1979,7 @@ jobs:
 
                   permNotifStatus = TextView(this)
                   val rowNotif = makePermRow(
-                      "Notifications", "Eye glow + wave on incoming alerts",
+                      "Notifications", "React to incoming messages",
                       permNotifStatus
                   ) {
                       startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
@@ -2489,476 +2468,4 @@ jobs:
                           }
                       }
 
-                      State.RUN_WITH_ITEM -> {
-                          petX += vx * dt
-                          petY += sin(runPhase * 0.8f) * 16f * density * dt
-                          bounceBounds()
-                          if (stateTime >= stateDuration) {
-                              enterState(State.TOSS_ITEM, 1.0f)
-                              itemVx = (if (facingRight) 1 else -1) * 130f * density
-                              itemVy = -220f * density
-                          }
-                      }
-
-                      State.TOSS_ITEM -> {
-                          itemVx *= (1f - 0.8f * dt)
-                          itemVy += 540f * density * dt
-                          itemOffX += itemVx * dt
-                          itemOffY += itemVy * dt
-                          if (stateTime >= stateDuration) {
-                              grabbed = null
-                              itemOffX = 0f
-                              itemOffY = 0f
-                              itemVx = 0f
-                              itemVy = 0f
-                              enterState(State.IDLE, 0f)
-                              idleTimer = 0f
-                              nextRunDelay = Random.nextFloat() * 5f + 10f
-                              rareActionTimer = max(rareActionTimer, 24f)
-                          }
-                      }
-
-                      State.YAWN, State.SNEEZE, State.LISTEN, State.NOTIFY -> {
-                          if (stateTime >= stateDuration) {
-                              enterState(State.IDLE, 0f)
-                              if (nextRunDelay < 3f) nextRunDelay = 8f
-                          }
-                      }
-
-                      State.FALL -> {
-                          if (stateTime >= stateDuration) {
-                              enterState(State.RECOVER, 0.65f)
-                          }
-                      }
-
-                      State.RECOVER -> {
-                          if (stateTime >= stateDuration) {
-                              enterState(State.IDLE, 0f)
-                              idleTimer = 0f
-                              nextRunDelay = Random.nextFloat() * 5f + 10f
-                          }
-                      }
-
-                      State.DRAGGED -> {
-                          tiltAngle = (if (vx > 0) 10f else -10f)
-                      }
-                  }
-              }
-
-              private fun findRealInteractionTarget(): Boolean {
-                  val list = PetReactor.targets
-                  if (list.isEmpty()) return false
-                  val candidates = list.filter { t ->
-                      t.x in (petR * 1.4f)..(width - petR * 1.4f) &&
-                      t.y in (petR * 2.0f)..(height - petR * 1.6f) &&
-                      hypot((t.x - petX).toDouble(), (t.y - petY).toDouble()) > 55f * density
-                  }
-                  if (candidates.isEmpty()) return false
-
-                  val icons = candidates.filter { it.kind == 0 }
-                  for (t in icons.shuffled()) {
-                      val resolved = AppIconResolver.resolve(context, t.pkg, t.label)
-                      if (resolved != null) {
-                          val (bmp, realName) = resolved
-                          grabTargetX = t.x
-                          grabTargetY = t.y
-                          grabbed = buildIconSticker(bmp, realName)
-                          return true
-                      }
-                  }
-
-                  val texts = candidates.filter { it.kind == 1 && it.label.length in 1..14 }
-                  for (t in texts.shuffled()) {
-                      grabTargetX = t.x
-                      grabTargetY = t.y
-                      grabbed = buildTextSticker(t.label)
-                      return true
-                  }
-                  return false
-              }
-
-              private fun buildIconSticker(icon: Bitmap, label: String): Bitmap {
-                  val size = (petR * 1.55f).toInt().coerceIn(76, 168)
-                  val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
-                  val c = Canvas(bmp)
-                  val inset = size * 0.07f
-                  val rect = RectF(inset, inset, size - inset, size - inset)
-                  val rr = size * 0.24f
-
-                  val shadow = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                      color = 0x88000000.toInt()
-                      maskFilter = BlurMaskFilter(size * 0.06f, BlurMaskFilter.Blur.NORMAL)
-                  }
-                  c.drawRoundRect(rect, rr, rr, shadow)
-
-                  val clip = Path().apply { addRoundRect(rect, rr, rr, Path.Direction.CW) }
-                  c.save()
-                  c.clipPath(clip)
-                  c.drawBitmap(icon, null, rect, Paint(Paint.FILTER_BITMAP_FLAG))
-                  val gloss = Paint(Paint.ANTI_ALIAS_FLAG)
-                  gloss.shader = LinearGradient(0f, inset, 0f, size * 0.55f,
-                      intArrayOf(0x55FFFFFF, 0x00FFFFFF), null, Shader.TileMode.CLAMP)
-                  c.drawRect(rect, gloss)
-                  c.restore()
-
-                  c.drawRoundRect(rect, rr, rr, Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                      color = Color.WHITE
-                      style = Paint.Style.STROKE
-                      strokeWidth = size * 0.05f
-                  })
-                  return bmp
-              }
-
-              private fun buildTextSticker(text: String): Bitmap {
-                  val clean = text.trim().take(12)
-                  val sizeW = ((clean.length * 0.55f + 0.9f) * petR).toInt().coerceIn(80, 210)
-                  val sizeH = (petR * 1.15f).toInt().coerceIn(56, 96)
-                  val bmp = Bitmap.createBitmap(sizeW, sizeH, Bitmap.Config.ARGB_8888)
-                  val c = Canvas(bmp)
-                  val inset = sizeH * 0.08f
-                  val rect = RectF(inset, inset, sizeW - inset, sizeH - inset)
-                  val rr = sizeH * 0.38f
-
-                  val shadow = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                      color = 0x77000000.toInt()
-                      maskFilter = BlurMaskFilter(sizeH * 0.06f, BlurMaskFilter.Blur.NORMAL)
-                  }
-                  c.drawRoundRect(rect, rr, rr, shadow)
-
-                  val skin = Skins.list[skinIndex.coerceIn(0, Skins.list.size - 1)]
-                  val bg = Paint(Paint.ANTI_ALIAS_FLAG)
-                  bg.shader = LinearGradient(inset, inset, sizeW - inset, sizeH - inset,
-                      intArrayOf(0xFF2E1F4A.toInt(), skin.skirtDark), null, Shader.TileMode.CLAMP)
-                  c.drawRoundRect(rect, rr, rr, bg)
-                  bg.shader = null
-
-                  c.drawRoundRect(rect, rr, rr, Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                      color = Color.WHITE
-                      style = Paint.Style.STROKE
-                      strokeWidth = sizeH * 0.045f
-                  })
-
-                  val tp = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                      color = Color.WHITE
-                      textSize = sizeH * 0.36f
-                      typeface = Typeface.DEFAULT_BOLD
-                      textAlign = Paint.Align.CENTER
-                  }
-                  val fm = tp.fontMetrics
-                  c.drawText(clean, sizeW / 2f, sizeH / 2f - (fm.ascent + fm.descent) / 2f, tp)
-                  return bmp
-              }
-
-              private fun bounceBounds() {
-                  val marginX = petR * 1.45f
-                  val marginTop = petR * 2.0f
-                  val marginBottom = petR * 1.55f
-                  if (petX < marginX) {
-                      petX = marginX
-                      facingRight = true
-                      vx = abs(vx)
-                  }
-                  if (petX > width - marginX) {
-                      petX = width - marginX
-                      facingRight = false
-                      vx = -abs(vx)
-                  }
-                  if (petY < marginTop) {
-                      petY = marginTop
-                      vy = abs(vy)
-                  }
-                  if (petY > height - marginBottom) {
-                      petY = height - marginBottom
-                      vy = -abs(vy)
-                  }
-              }
-
-              override fun onDraw(canvas: Canvas) {
-                  super.onDraw(canvas)
-                  if (width == 0 || height == 0) return
-
-                  val cx = petX
-                  val cy = petY
-                  val R = petR
-                  val skin = Skins.list[skinIndex.coerceIn(0, Skins.list.size - 1)]
-
-                  // Аура скина
-                  EffectRenderer.drawAura(canvas, cx, cy, R, skin, animPhase)
-
-                  val floorY = height - R * 1.55f
-                  val distFromFloor = ((floorY - cy) / (height * 0.45f)).coerceIn(0f, 1f)
-                  val shadowScale = 1f - distFromFloor * 0.5f
-                  canvas.drawOval(
-                      RectF(cx - R * 0.82f * shadowScale, floorY + R * 1.12f,
-                          cx + R * 0.82f * shadowScale, floorY + R * 1.38f),
-                      Paint(shadowPaint).apply { alpha = (115 * shadowScale).toInt() }
-                  )
-
-                  var rotation = tiltAngle
-                  var shakeX = 0f
-                  var dangleRot = 0f
-                  when (state) {
-                      State.FALL -> rotation = 76f * minOf(stateTime * 3f, 1f)
-                      State.LISTEN -> rotation = -7f
-                      State.SNEEZE -> shakeX = sin(stateTime * 65f) * 4f * density
-                      State.DRAGGED -> dangleRot = sin(animPhase * 8f) * 12f
-                      State.RECOVER -> rotation = 76f * (1f - minOf(stateTime / stateDuration, 1f))
-                      else -> {}
-                  }
-
-                  val idleBob = if (state == State.IDLE || state == State.YAWN || state == State.LISTEN || state == State.NOTIFY) {
-                      sin(animPhase) * 1.6f * density
-                  } else 0f
-                  val runBob = if (state == State.RUN || state == State.RUN_WITH_ITEM || state == State.APPROACH_TARGET) {
-                      -abs(sin(runPhase)) * 6f * density
-                  } else 0f
-
-                  // Отрисовка персонажа с лёгкой прозрачностью на рабочем столе (~90%)
-                  val layerAlpha = 230
-                  val saveCount = canvas.saveLayerAlpha(
-                      RectF(cx - R * 2.6f, cy - R * 2.6f, cx + R * 2.6f, cy + R * 2.6f),
-                      layerAlpha
-                  )
-
-                  canvas.save()
-                  canvas.translate(cx + shakeX, cy + idleBob + runBob)
-                  canvas.rotate(rotation)
-                  canvas.rotate(dangleRot)
-                  canvas.scale(squashX, squashY)
-                  if (!facingRight) canvas.scale(-1f, 1f)
-
-                  val stateCode = when (state) {
-                      State.IDLE, State.RECOVER, State.LISTEN -> 0
-                      State.RUN -> 1
-                      State.INSPECT_CARRY, State.RUN_WITH_ITEM, State.TOSS_ITEM -> 2
-                      State.NOTIFY -> 3
-                      State.YAWN -> 4
-                      State.SNEEZE -> 5
-                      State.FALL -> 6
-                      State.DRAGGED -> 7
-                      State.APPROACH_TARGET, State.GRAB_TARGET -> 8
-                      else -> 0
-                  }
-
-                  ChibiRenderer.draw(
-                      canvas, R, skin, stateCode, animPhase, runPhase, isBlinking,
-                      tailAngL, tailAngR, ahogeAng, skirtSwing, ribSwing
-                  )
-
-                  when (state) {
-                      State.NOTIFY -> drawBubble(canvas, R * 0.9f, -R * 1.8f, "!")
-                      State.LISTEN -> drawBubble(canvas, R * 0.8f, -R * 1.75f, "?")
-                      State.SNEEZE -> drawBubble(canvas, R * 0.95f, -R * 1.7f, "Апчхи!")
-                      State.YAWN -> drawBubble(canvas, R * 0.85f, -R * 1.72f, "Z-z-z")
-                      State.FALL -> drawBubble(canvas, R * 0.75f, -R * 0.7f, "Ой...")
-                      State.INSPECT_CARRY -> drawBubble(canvas, R * 0.85f, -R * 1.78f, "Ой, что это?")
-                      else -> {}
-                  }
-
-                  if (state == State.FALL) {
-                      for (i in 0..2) {
-                          val a2 = stateTime * 5f + i * (Math.PI.toFloat() * 2f / 3f)
-                          ChibiRenderer.drawStar(canvas, cos(a2) * R * 0.55f, -R * 0.9f + sin(a2) * R * 0.2f, R * 0.11f, sparklePaint)
-                      }
-                  }
-
-                  canvas.restore()
-                  canvas.restoreToCount(saveCount)
-
-                  if (state == State.NOTIFY) {
-                      notifIcon?.let { ic ->
-                          val sz = (R * 1.1f).toInt()
-                          val bmp = Bitmap.createScaledBitmap(ic, sz, sz, true)
-                          val alpha = (sin(stateTime * 8f) * 0.3f + 0.85f).coerceIn(0f, 1f) * 255
-                          canvas.drawBitmap(bmp, cx + R * 0.85f, cy - R * 2.0f,
-                              Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply { this.alpha = alpha.toInt() })
-                      }
-                  }
-
-                  grabbed?.let { bmp ->
-                      val alpha = if (state == State.TOSS_ITEM) {
-                          ((1f - stateTime / stateDuration).coerceIn(0f, 1f) * 255).toInt()
-                      } else 255
-                      val holdX = cx - bmp.width / 2f + itemOffX
-                      val holdY = when (state) {
-                          State.TOSS_ITEM -> cy - R * 1.85f + itemOffY
-                          State.INSPECT_CARRY -> cy - R * 2.1f + sin(stateTime * 8f) * 3.5f * density
-                          else -> cy - R * 2.1f + sin(runPhase) * 3.5f * density
-                      }
-                      canvas.save()
-                      canvas.rotate(itemTilt, holdX + bmp.width / 2f, holdY + bmp.height / 2f)
-                      canvas.drawBitmap(bmp, holdX, holdY,
-                          Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply { this.alpha = alpha })
-                      canvas.restore()
-                  }
-
-                  EffectRenderer.drawParticles(canvas, particles)
-
-                  canvas.drawText("FPS %.0f".format(fps), 10f * density, 20f * density, fpsPaint)
-              }
-
-              private fun drawBubble(c: Canvas, x: Float, y: Float, text: String) {
-                  val w = (text.length * 6.5f + 16f) * density * 0.8f
-                  val h = 20f * density * 0.85f
-                  val rect = RectF(x - w / 2, y - h / 2, x + w / 2, y + h / 2)
-                  c.drawRoundRect(rect, 10f * density, 10f * density, bubblePaint)
-                  c.drawRoundRect(rect, 10f * density, 10f * density, outlinePaint)
-                  val fm = bubbleTextPaint.fontMetrics
-                  c.drawText(text, x, y - (fm.ascent + fm.descent) / 2f, bubbleTextPaint)
-              }
-
-              override fun onAttachedToWindow() {
-                  super.onAttachedToWindow()
-                  running = true
-                  choreographer.postFrameCallback(frameCb)
-              }
-
-              override fun onDetachedFromWindow() {
-                  super.onDetachedFromWindow()
-                  running = false
-                  choreographer.removeFrameCallback(frameCb)
-              }
-          }
-
-          class OverlayService : Service() {
-
-              companion object {
-                  const val ACTION_START = "START"
-                  const val ACTION_RELOAD_SKIN = "RELOAD_SKIN"
-                  const val CHANNEL_ID = "pet_overlay_channel"
-                  const val NOTIF_ID = 42
-                  var isRunning = false
-              }
-
-              private lateinit var wm: WindowManager
-              private var renderView: PetRenderView? = null
-              private var handleView: PetHandleView? = null
-              private var handleParams: WindowManager.LayoutParams? = null
-
-              private val density get() = resources.displayMetrics.density
-              private var handleSize = 0
-
-              override fun onCreate() {
-                  super.onCreate()
-                  isRunning = true
-                  wm = getSystemService(WINDOW_SERVICE) as WindowManager
-                  createChannel()
-                  handleSize = (78 * density).toInt()
-              }
-
-              override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-                  val notif = buildNotification()
-                  if (Build.VERSION.SDK_INT >= 34) {
-                      startForeground(NOTIF_ID, notif, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
-                  } else {
-                      startForeground(NOTIF_ID, notif)
-                  }
-
-                  when (intent?.action) {
-                      ACTION_RELOAD_SKIN -> {
-                          val idx = getSharedPreferences(Skins.PREFS, MODE_PRIVATE).getInt(Skins.KEY_SKIN, 0)
-                          renderView?.skinIndex = idx
-                      }
-                      ACTION_START -> {
-                          if (renderView == null) attachOverlay()
-                      }
-                  }
-                  return START_STICKY
-              }
-
-              private fun attachOverlay() {
-                  val renderParams = WindowManager.LayoutParams(
-                      WindowManager.LayoutParams.MATCH_PARENT,
-                      WindowManager.LayoutParams.MATCH_PARENT,
-                      WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-                      WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-                              WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
-                              WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
-                              WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
-                      PixelFormat.TRANSLUCENT
-                  ).apply { gravity = Gravity.TOP or Gravity.START }
-
-                  val skinIdx = getSharedPreferences(Skins.PREFS, MODE_PRIVATE).getInt(Skins.KEY_SKIN, 0)
-                  val rv = PetRenderView(this).apply {
-                      skinIndex = skinIdx
-                  }
-                  renderView = rv
-                  wm.addView(rv, renderParams)
-
-                  handleParams = WindowManager.LayoutParams(
-                      handleSize, handleSize,
-                      WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-                      WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-                              WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
-                      PixelFormat.TRANSPARENT
-                  ).apply {
-                      gravity = Gravity.TOP or Gravity.START
-                      x = (rv.petX - handleSize / 2).toInt()
-                      y = (rv.petY - handleSize / 2).toInt()
-                  }
-
-                  val hv = PetHandleView(
-                      context = this,
-                      sizePx = handleSize,
-                      onDragStart = { rv.startDrag() },
-                      onDragTo = { x, y -> rv.dragTo(x, y) },
-                      onDragEnd = { rv.endDrag() },
-                      petCenter = { rv.petX to rv.petY }
-                  )
-                  handleView = hv
-                  wm.addView(hv, handleParams)
-
-                  rv.positionListener = { px, py ->
-                      handleParams?.let {
-                          it.x = (px - handleSize / 2).toInt()
-                          it.y = (py - handleSize / 2).toInt()
-                          runCatching { wm.updateViewLayout(hv, it) }
-                      }
-                  }
-
-                  PetReactor.onNotification = { rv.reactToNotification() }
-              }
-
-              private fun createChannel() {
-                  val mgr = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
-                  mgr.createNotificationChannel(
-                      NotificationChannel(CHANNEL_ID, "Anime Pet", NotificationManager.IMPORTANCE_LOW)
-                  )
-              }
-
-              private fun buildNotification(): Notification {
-                  return NotificationCompat.Builder(this, CHANNEL_ID)
-                      .setContentTitle("Anime Pet active 🌸")
-                      .setContentText("Live chibi • Real app icons • Physics")
-                      .setSmallIcon(android.R.drawable.ic_menu_compass)
-                      .setOngoing(true)
-                      .build()
-              }
-
-              override fun onBind(intent: Intent?): IBinder? = null
-
-              override fun onDestroy() {
-                  super.onDestroy()
-                  isRunning = false
-                  PetReactor.onNotification = null
-                  renderView?.let { runCatching { wm.removeView(it) } }
-                  handleView?.let { runCatching { wm.removeView(it) } }
-              }
-          }
-          EOF
-
-      - name: Build APK
-        run: |
-          export ANDROID_HOME=/usr/local/lib/android/sdk
-          export ANDROID_SDK_ROOT=$ANDROID_HOME
-          export PATH=$HOME/gradle-8.2/bin:$PATH
-          gradle assembleDebug --no-daemon
-
-      - name: Release APK
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          gh release create "v${{ github.run_number }}" \
-            app/build/outputs/apk/debug/app-debug.apk \
-            --title "Anime Pet v11 build ${{ github.run_number }}" \
-            --notes "v12.1: Brighter anime eyes, soft chin shadow (no stubble), kept unique faces/effects/traits"
+                      State.RU
